@@ -149,6 +149,11 @@ function mulberry32(seed: number): () => number {
 
 const MOOD_KEYS = Object.keys(MOODS) as MoodDimension[];
 
+/** Fixed reference date for the demo catalog's play/add timestamps. Using a constant
+ *  (not Date.now()) keeps buildDemoCatalog() a pure function of its seed — identical on
+ *  every run, so tests and screenshots are reproducible. */
+const DEMO_EPOCH = Date.UTC(2026, 11, 29);
+
 /** Build the full, deterministic demo catalog of ~200 songs. */
 export function buildDemoCatalog(count = 200): DemoSong[] {
 	const rng = mulberry32(20261229);
@@ -169,8 +174,8 @@ export function buildDemoCatalog(count = 200): DemoSong[] {
 		const playCount = Math.floor(rng() * 40);
 		const skipCount = Math.floor(rng() * 12);
 		const daysAgoPlayed = Math.floor(rng() * 200);
-		const lastPlayedAt = playCount > 0 ? Date.now() - daysAgoPlayed * 86_400_000 : null;
-		const dateAdded = Date.now() - Math.floor(rng() * 1000) * 86_400_000;
+		const lastPlayedAt = playCount > 0 ? DEMO_EPOCH - daysAgoPlayed * 86_400_000 : null;
+		const dateAdded = DEMO_EPOCH - Math.floor(rng() * 1000) * 86_400_000;
 
 		let lyrics: string | null;
 		let lyricsStatus: DemoSong['lyricsStatus'];
