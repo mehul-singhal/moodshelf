@@ -36,3 +36,5 @@ LEARNING_JOURNAL.md
 
 # Personal local Claude Code settings (hooks, etc.) — never pushed
 .claude/settings.local.json
+# Playwright
+test-results
