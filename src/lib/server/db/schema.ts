@@ -2,10 +2,9 @@
 
 import type { ProviderCapabilities } from '../providers/types';
 
-export type ProviderType = 'demo' | 'mac' | 'apple_api' | 'ytmusic_local' | 'spotify';
+export type { MoodDimension } from '../../moods';
 
-/** The built-in mood dimensions the engine scores against. */
-export type MoodDimension = 'happy' | 'chill' | 'sad' | 'romantic' | 'energetic' | 'focus';
+export type ProviderType = 'demo' | 'mac' | 'apple_api' | 'ytmusic_local' | 'spotify';
 
 /** Where a signal's evidence came from. */
 export type SignalKind = 'lyrics' | 'crowd_tags' | 'genre_map' | 'behavior';
