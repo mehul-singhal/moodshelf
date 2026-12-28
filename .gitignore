@@ -1,15 +1,27 @@
-# Dependencies
-node_modules/
+node_modules
 
-# Env & secrets
+# Output
+.output
+.vercel
+.netlify
+.wrangler
+.cloudflare
+/.svelte-kit
+/build
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
 .env
 .env.*
 !.env.example
+!.env.test
 
-# Build output
-build/
-dist/
-.svelte-kit/
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
 
 # Local database
 *.sqlite
@@ -19,7 +31,8 @@ dist/
 # Test / coverage
 coverage/
 
-# OS / editor
-.DS_Store
-.vscode/
-*.log
+# Personal learning journal — never pushed
+LEARNING_JOURNAL.md
+
+# Personal local Claude Code settings (hooks, etc.) — never pushed
+.claude/settings.local.json
