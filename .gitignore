@@ -27,6 +27,7 @@ vite.config.ts.timestamp-*
 *.sqlite
 *.sqlite-journal
 *.db
+/data/
 
 # Test / coverage
 coverage/
