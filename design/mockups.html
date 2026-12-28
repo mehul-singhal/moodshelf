@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Moodshelf — Visual Directions</title>
+		<style>
+			* {
+				box-sizing: border-box;
+				margin: 0;
+				padding: 0;
+			}
+			body {
+				font-family:
+					-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+				background: #e9e9ec;
+				color: #111;
+				-webkit-font-smoothing: antialiased;
+			}
+			.wrap {
+				max-width: 1180px;
+				margin: 0 auto;
+				padding: 28px 20px 80px;
+			}
+			.pagehead {
+				padding: 8px 4px 24px;
+			}
+			.pagehead h1 {
+				font-size: 20px;
+				font-weight: 700;
+			}
+			.pagehead p {
+				color: #555;
+				font-size: 14px;
+				margin-top: 4px;
+			}
+			.dirlabel {
+				display: flex;
+				align-items: baseline;
+				gap: 12px;
+				margin: 34px 2px 12px;
+			}
+			.dirlabel .tag {
+				font-size: 12px;
+				font-weight: 700;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: #fff;
+				background: #111;
+				padding: 3px 9px;
+				border-radius: 999px;
+			}
+			.dirlabel h2 {
+				font-size: 17px;
+				font-weight: 650;
+			}
+			.dirlabel span {
+				color: #666;
+				font-size: 13px;
+			}
+
+			/* ---- Shared app-frame skeleton (themed by each direction) ---- */
+			.app {
+				display: grid;
+				grid-template-columns: 210px 1fr;
+				height: 560px;
+				border-radius: 16px;
+				overflow: hidden;
+				box-shadow: 0 10px 40px rgba(0, 0, 0, 0.14);
+				font-size: 14px;
+			}
+			.side {
+				padding: 20px 14px;
+				display: flex;
+				flex-direction: column;
+				gap: 4px;
+			}
+			.brand {
+				display: flex;
+				align-items: center;
+				gap: 9px;
+				font-weight: 700;
+				font-size: 16px;
+				padding: 4px 8px 18px;
+			}
+			.brand .dot {
+				width: 20px;
+				height: 20px;
+				border-radius: 7px;
+			}
+			.nav {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				padding: 9px 11px;
+				border-radius: 9px;
+				cursor: default;
+			}
+			.nav .ic {
+				width: 16px;
+				height: 16px;
+				border-radius: 5px;
+				opacity: 0.75;
+			}
+			.main {
+				padding: 24px 26px;
+				overflow: hidden;
+			}
+			.topbar {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				margin-bottom: 20px;
+			}
+			.topbar h3 {
+				font-size: 20px;
+				font-weight: 650;
+			}
+			.topbar .sub {
+				font-size: 12.5px;
+				opacity: 0.6;
+				margin-top: 2px;
+			}
+			.search {
+				font-size: 13px;
+				padding: 8px 14px;
+				border-radius: 999px;
+				min-width: 180px;
+			}
+			.cta {
+				font-size: 13px;
+				font-weight: 600;
+				padding: 9px 16px;
+				border-radius: 10px;
+				border: none;
+				cursor: pointer;
+			}
+			.shelf {
+				margin-bottom: 20px;
+			}
+			.shelfhead {
+				display: flex;
+				align-items: center;
+				gap: 9px;
+				margin-bottom: 11px;
+			}
+			.chip {
+				font-size: 12px;
+				font-weight: 650;
+				padding: 4px 11px;
+				border-radius: 999px;
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+			}
+			.chip .d {
+				width: 8px;
+				height: 8px;
+				border-radius: 50%;
+			}
+			.count {
+				font-size: 12px;
+				opacity: 0.55;
+			}
+			.cards {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 12px;
+			}
+			.card {
+				padding: 11px;
+				border-radius: 12px;
+				display: flex;
+				gap: 11px;
+				align-items: center;
+			}
+			.art {
+				width: 46px;
+				height: 46px;
+				border-radius: 8px;
+				flex: none;
+			}
+			.meta .t {
+				font-weight: 600;
+				font-size: 13.5px;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				max-width: 150px;
+			}
+			.meta .a {
+				font-size: 12px;
+				opacity: 0.6;
+				margin-top: 1px;
+			}
+			.why {
+				font-size: 11px;
+				margin-top: 5px;
+				opacity: 0.75;
+				display: flex;
+				align-items: center;
+				gap: 5px;
+			}
+			.conf {
+				height: 4px;
+				width: 46px;
+				border-radius: 999px;
+				overflow: hidden;
+			}
+			.conf i {
+				display: block;
+				height: 100%;
+			}
+
+			/* ======================= DIRECTION A — Paper & Dusk ======================= */
+			.A {
+				background: #faf6ef;
+				color: #2c2622;
+				font-family: -apple-system, 'Segoe UI', sans-serif;
+			}
+			.A .side {
+				background: #f1e7d7;
+				border-right: 1px solid #e3d5bf;
+			}
+			.A .brand {
+				font-family: Georgia, 'Times New Roman', serif;
+				color: #6d3b24;
+			}
+			.A .brand .dot {
+				background: #c4663b;
+			}
+			.A .nav .ic {
+				background: #c9a98a;
+			}
+			.A .nav.active {
+				background: #e7d4bb;
+				color: #6d3b24;
+				font-weight: 600;
+			}
+			.A .topbar h3 {
+				font-family: Georgia, serif;
+				color: #3a2a20;
+			}
+			.A .search {
+				background: #fff;
+				border: 1px solid #e3d5bf;
+				color: #6b5a49;
+			}
+			.A .cta {
+				background: #c4663b;
+				color: #fff;
+			}
+			.A .card {
+				background: #fff;
+				border: 1px solid #ece0cd;
+			}
+			.A .conf {
+				background: #ece0cd;
+			}
+
+			/* ======================= DIRECTION B — Midnight Studio ======================= */
+			.B {
+				background: #101218;
+				color: #e7e9ee;
+				font-family: -apple-system, 'Segoe UI', sans-serif;
+			}
+			.B .side {
+				background: #0b0c11;
+				border-right: 1px solid #21242e;
+			}
+			.B .brand {
+				color: #fff;
+			}
+			.B .brand .dot {
+				background: linear-gradient(135deg, #6c7bff, #a66cff);
+			}
+			.B .nav {
+				color: #a7adbd;
+			}
+			.B .nav .ic {
+				background: #3a3f4f;
+			}
+			.B .nav.active {
+				background: #1b1e29;
+				color: #fff;
+			}
+			.B .nav.active .ic {
+				background: linear-gradient(135deg, #6c7bff, #a66cff);
+				opacity: 1;
+			}
+			.B .topbar h3 {
+				color: #fff;
+			}
+			.B .search {
+				background: #181b24;
+				border: 1px solid #272b38;
+				color: #9aa1b2;
+			}
+			.B .cta {
+				background: linear-gradient(135deg, #6c7bff, #a66cff);
+				color: #fff;
+			}
+			.B .card {
+				background: #171a22;
+				border: 1px solid #242836;
+			}
+			.B .conf {
+				background: #2a2f3d;
+			}
+
+			/* ======================= DIRECTION C — Soft Calm ======================= */
+			.C {
+				background: #fcfcfd;
+				color: #343842;
+				font-family: -apple-system, 'Segoe UI', sans-serif;
+			}
+			.C .side {
+				background: #f6f5fb;
+				border-right: 1px solid #ecebf3;
+			}
+			.C .brand {
+				color: #5a4fd0;
+			}
+			.C .brand .dot {
+				background: #7c6cf0;
+				border-radius: 999px;
+			}
+			.C .nav {
+				color: #6a6f7b;
+				border-radius: 12px;
+			}
+			.C .nav .ic {
+				background: #cfcae8;
+				border-radius: 8px;
+			}
+			.C .nav.active {
+				background: #ece9fb;
+				color: #5a4fd0;
+				font-weight: 600;
+			}
+			.C .topbar h3 {
+				color: #2c303a;
+			}
+			.C .search {
+				background: #f3f2f9;
+				border: 1px solid #e7e5f1;
+				color: #868b97;
+				border-radius: 14px;
+			}
+			.C .cta {
+				background: #7c6cf0;
+				color: #fff;
+				border-radius: 14px;
+			}
+			.C .card {
+				background: #fff;
+				border: 1px solid #eeedf4;
+				border-radius: 16px;
+				box-shadow: 0 2px 8px rgba(80, 70, 160, 0.05);
+			}
+			.C .art {
+				border-radius: 12px;
+			}
+			.C .conf {
+				background: #eceaf6;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<div class="pagehead">
+				<h1>Moodshelf — three visual directions</h1>
+				<p>
+					Same screen (your library organized by mood) rendered three ways. Each shows the nav, a
+					mood shelf, and track cards with a plain-language "why" + confidence. Pick the feel; I'll
+					build the real design system from it.
+				</p>
+			</div>
+
+			<!-- ============ DIRECTION A ============ -->
+			<div class="dirlabel">
+				<span class="tag">A</span>
+				<h2>Paper &amp; Dusk</h2>
+				<span>Warm, editorial, cozy — like a well-made music zine. Light only shown.</span>
+			</div>
+			<div class="app A" id="dir-a">
+				<aside class="side">
+					<div class="brand"><span class="dot"></span> Moodshelf</div>
+					<div class="nav active"><span class="ic"></span> Library</div>
+					<div class="nav"><span class="ic"></span> Categories</div>
+					<div class="nav"><span class="ic"></span> Review</div>
+					<div class="nav"><span class="ic"></span> New songs</div>
+					<div class="nav"><span class="ic"></span> Settings</div>
+				</aside>
+				<main class="main">
+					<div class="topbar">
+						<div>
+							<h3>Your library by mood</h3>
+							<div class="sub">200 songs · 6 moods · last synced just now</div>
+						</div>
+						<div style="display: flex; gap: 10px; align-items: center">
+							<input class="search" placeholder="Search songs…" />
+							<button class="cta">Make a playlist</button>
+						</div>
+					</div>
+
+					<div class="shelf">
+						<div class="shelfhead">
+							<span class="chip" style="background: #f3e4d2; color: #8a5a2b"
+								><span class="d" style="background: #d98c4a"></span> Chill</span
+							>
+							<span class="count">38 songs</span>
+						</div>
+						<div class="cards">
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #cfe0e6, #9bb8c4)"></div>
+								<div class="meta">
+									<div class="t">Slow Tide</div>
+									<div class="a">Neon Harbour</div>
+									<div class="why">
+										<span class="conf"><i style="width: 85%; background: #d98c4a"></i></span> tagged
+										chill · 34 plays
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #e6d6c4, #c4a98a)"></div>
+								<div class="meta">
+									<div class="t">Cassette Rain</div>
+									<div class="a">Paper Boats</div>
+									<div class="why">
+										<span class="conf"><i style="width: 70%; background: #d98c4a"></i></span> lyrics lean
+										calm
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #d8c4e6, #a98ac4)"></div>
+								<div class="meta">
+									<div class="t">Evening Drift</div>
+									<div class="a">Dawnline</div>
+									<div class="why">
+										<span class="conf"><i style="width: 60%; background: #c9a98a"></i></span> mellow,
+										late-night
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="shelf">
+						<div class="shelfhead">
+							<span class="chip" style="background: #f6ddd9; color: #a24b3c"
+								><span class="d" style="background: #c4663b"></span> Romantic</span
+							>
+							<span class="count">26 songs</span>
+						</div>
+						<div class="cards">
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #f0cdd4, #d88ea0)"></div>
+								<div class="meta">
+									<div class="t">Two Teacups</div>
+									<div class="a">Rhea Kaur</div>
+									<div class="why">
+										<span class="conf"><i style="width: 90%; background: #c4663b"></i></span> tagged
+										love · slow-dance
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #e6c4c4, #c48a8a)"></div>
+								<div class="meta">
+									<div class="t">First Monsoon</div>
+									<div class="a">Simran Vale</div>
+									<div class="why">
+										<span class="conf"><i style="width: 75%; background: #c4663b"></i></span> hindi ·
+										romantic
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #e0d0c0, #b89a7a)"></div>
+								<div class="meta">
+									<div class="t">Name in Gold</div>
+									<div class="a">Kabir Rourke</div>
+									<div class="why">
+										<span class="conf"><i style="width: 55%; background: #c9a98a"></i></span> needs your
+										input
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</main>
+			</div>
+
+			<!-- ============ DIRECTION B ============ -->
+			<div class="dirlabel">
+				<span class="tag">B</span>
+				<h2>Midnight Studio</h2>
+				<span>Sleek, dark-first, premium. Mood shown through colour and glow.</span>
+			</div>
+			<div class="app B" id="dir-b">
+				<aside class="side">
+					<div class="brand"><span class="dot"></span> Moodshelf</div>
+					<div class="nav active"><span class="ic"></span> Library</div>
+					<div class="nav"><span class="ic"></span> Categories</div>
+					<div class="nav"><span class="ic"></span> Review</div>
+					<div class="nav"><span class="ic"></span> New songs</div>
+					<div class="nav"><span class="ic"></span> Settings</div>
+				</aside>
+				<main class="main">
+					<div class="topbar">
+						<div>
+							<h3>Your library by mood</h3>
+							<div class="sub">200 songs · 6 moods · last synced just now</div>
+						</div>
+						<div style="display: flex; gap: 10px; align-items: center">
+							<input class="search" placeholder="Search songs…" />
+							<button class="cta">Make a playlist</button>
+						</div>
+					</div>
+
+					<div class="shelf">
+						<div class="shelfhead">
+							<span class="chip" style="background: #16263a; color: #6fc0ff"
+								><span class="d" style="background: #4aa8ff"></span> Chill</span
+							>
+							<span class="count">38 songs</span>
+						</div>
+						<div class="cards">
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #2b4a6b, #4aa8ff)"></div>
+								<div class="meta">
+									<div class="t">Slow Tide</div>
+									<div class="a">Neon Harbour</div>
+									<div class="why">
+										<span class="conf"><i style="width: 85%; background: #4aa8ff"></i></span> tagged
+										chill · 34 plays
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #3a3550, #7a6cff)"></div>
+								<div class="meta">
+									<div class="t">Cassette Rain</div>
+									<div class="a">Paper Boats</div>
+									<div class="why">
+										<span class="conf"><i style="width: 70%; background: #4aa8ff"></i></span> lyrics lean
+										calm
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #243a4a, #39a0a0)"></div>
+								<div class="meta">
+									<div class="t">Evening Drift</div>
+									<div class="a">Dawnline</div>
+									<div class="why">
+										<span class="conf"><i style="width: 60%; background: #5a6274"></i></span> mellow,
+										late-night
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="shelf">
+						<div class="shelfhead">
+							<span class="chip" style="background: #3a1f2e; color: #ff8fb0"
+								><span class="d" style="background: #ff5c8a"></span> Energetic</span
+							>
+							<span class="count">41 songs</span>
+						</div>
+						<div class="cards">
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #ff5c8a, #ff9a3c)"></div>
+								<div class="meta">
+									<div class="t">Dhol Drop</div>
+									<div class="a">Static Orchard</div>
+									<div class="why">
+										<span class="conf"><i style="width: 92%; background: #ff5c8a"></i></span> gym · hype
+										· punjabi
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #ff7a3c, #ffd23c)"></div>
+								<div class="meta">
+									<div class="t">Redline</div>
+									<div class="a">The Brass Kites</div>
+									<div class="why">
+										<span class="conf"><i style="width: 80%; background: #ff7a3c"></i></span> workout ·
+										88 plays
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #e0433c, #ff7a3c)"></div>
+								<div class="meta">
+									<div class="t">Night Sprint</div>
+									<div class="a">Nightjar</div>
+									<div class="why">
+										<span class="conf"><i style="width: 65%; background: #ff7a3c"></i></span> high energy
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</main>
+			</div>
+
+			<!-- ============ DIRECTION C ============ -->
+			<div class="dirlabel">
+				<span class="tag">C</span>
+				<h2>Soft Calm</h2>
+				<span>Airy, friendly, lots of whitespace — approachable and gentle.</span>
+			</div>
+			<div class="app C" id="dir-c">
+				<aside class="side">
+					<div class="brand"><span class="dot"></span> Moodshelf</div>
+					<div class="nav active"><span class="ic"></span> Library</div>
+					<div class="nav"><span class="ic"></span> Categories</div>
+					<div class="nav"><span class="ic"></span> Review</div>
+					<div class="nav"><span class="ic"></span> New songs</div>
+					<div class="nav"><span class="ic"></span> Settings</div>
+				</aside>
+				<main class="main">
+					<div class="topbar">
+						<div>
+							<h3>Your library by mood</h3>
+							<div class="sub">200 songs · 6 moods · last synced just now</div>
+						</div>
+						<div style="display: flex; gap: 10px; align-items: center">
+							<input class="search" placeholder="Search songs…" />
+							<button class="cta">Make a playlist</button>
+						</div>
+					</div>
+
+					<div class="shelf">
+						<div class="shelfhead">
+							<span class="chip" style="background: #e4f3ee; color: #2f8f76"
+								><span class="d" style="background: #4bbfa6"></span> Happy</span
+							>
+							<span class="count">33 songs</span>
+						</div>
+						<div class="cards">
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #ffe3a3, #ffc24b)"></div>
+								<div class="meta">
+									<div class="t">Golden Hour</div>
+									<div class="a">Marigold Avenue</div>
+									<div class="why">
+										<span class="conf"><i style="width: 88%; background: #f0b429"></i></span> feel-good ·
+										sunny
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #bde7d6, #4bbfa6)"></div>
+								<div class="meta">
+									<div class="t">Rooftop Morning</div>
+									<div class="a">Zoya Blue</div>
+									<div class="why">
+										<span class="conf"><i style="width: 72%; background: #4bbfa6"></i></span> upbeat · 21
+										plays
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #cdd8ff, #7c6cf0)"></div>
+								<div class="meta">
+									<div class="t">Confetti Streets</div>
+									<div class="a">The Tuesday Club</div>
+									<div class="why">
+										<span class="conf"><i style="width: 58%; background: #7c6cf0"></i></span> dance ·
+										english
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="shelf">
+						<div class="shelfhead">
+							<span class="chip" style="background: #eceafb; color: #5a4fd0"
+								><span class="d" style="background: #7c6cf0"></span> Focus</span
+							>
+							<span class="count">29 songs · instrumental</span>
+						</div>
+						<div class="cards">
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #d6e8d0, #8fc47a)"></div>
+								<div class="meta">
+									<div class="t">Deep Current</div>
+									<div class="a">The Low Country</div>
+									<div class="why">
+										<span class="conf"><i style="width: 80%; background: #8fc47a"></i></span> deep-work ·
+										calm
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #cfe0e6, #6fb0c4)"></div>
+								<div class="meta">
+									<div class="t">Reading Room</div>
+									<div class="a">Anaya Frost</div>
+									<div class="why">
+										<span class="conf"><i style="width: 68%; background: #6fb0c4"></i></span> no lyrics ·
+										instrumental
+									</div>
+								</div>
+							</div>
+							<div class="card">
+								<div class="art" style="background: linear-gradient(135deg, #e0dcf5, #b0a6e8)"></div>
+								<div class="meta">
+									<div class="t">Quiet Engine</div>
+									<div class="a">Cassette Society</div>
+									<div class="why">
+										<span class="conf"><i style="width: 52%; background: #b0a6e8"></i></span> needs your
+										input
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</main>
+			</div>
+		</div>
+	</body>
+</html>
