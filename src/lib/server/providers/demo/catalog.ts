@@ -1,0 +1,215 @@
+import type { MoodDimension } from '../../db/schema';
+import type { ProviderTrack } from '../types';
+
+/**
+ * A demo song = a provider track plus the "ground truth" a real library would NOT hand us
+ * directly (mood, invented lyrics, crowd tags). The demo fabricates these so the whole
+ * multi-signal engine and UI can be exercised with zero accounts or network. All lyric
+ * text here is original, deliberately synthetic filler — never real copyrighted lyrics.
+ */
+export interface DemoSong extends ProviderTrack {
+	mood: MoodDimension;
+	instrumental: boolean;
+	tags: string[];
+	lyrics: string | null;
+	lyricsStatus: 'found' | 'not_found' | 'instrumental';
+}
+
+interface MoodProfile {
+	genres: string[];
+	langs: string[];
+	tags: string[];
+	titles: string[];
+	lyrics: string[];
+}
+
+const MOODS: Record<MoodDimension, MoodProfile> = {
+	happy: {
+		genres: ['Pop', 'Funk', 'Afrobeat'],
+		langs: ['english', 'spanish'],
+		tags: ['feel-good', 'upbeat', 'sunny', 'dance'],
+		titles: ['Golden Hour', 'Confetti Streets', 'Bright Side', 'Lemonade Days', 'Rooftop Morning'],
+		lyrics: [
+			'Throw the windows open, let the morning in',
+			'We are dancing barefoot on the kitchen floor',
+			'Every little worry turning into light'
+		]
+	},
+	chill: {
+		genres: ['Lo-fi', 'Downtempo', 'Indie'],
+		langs: ['english', 'instrumental'],
+		tags: ['chill', 'mellow', 'late-night', 'study'],
+		titles: ['Slow Tide', 'Paper Moon', 'Cassette Rain', 'Evening Drift', 'Soft Static'],
+		lyrics: [
+			'Slow the evening down and let the quiet stay',
+			'Steam on the window, nowhere left to be',
+			'Half a cup of warm and half a thought'
+		]
+	},
+	sad: {
+		genres: ['Ballad', 'Indie', 'Acoustic'],
+		langs: ['english', 'hindi'],
+		tags: ['melancholy', 'heartbreak', 'rainy', 'emotional'],
+		titles: ['After the Rain', 'Empty Platform', 'Letters I Kept', 'Grey Minutes', 'Long Way Home'],
+		lyrics: [
+			'I keep your umbrella by a door you will not use',
+			'The platform empties and the train forgets my name',
+			'All the grey minutes I spend not calling you'
+		]
+	},
+	romantic: {
+		genres: ['R&B', 'Bollywood', 'Soul'],
+		langs: ['hindi', 'english', 'punjabi'],
+		tags: ['romantic', 'love', 'slow-dance', 'wedding'],
+		titles: [
+			'Two Teacups',
+			'Henna and Rain',
+			'Closer Than Breath',
+			'First Monsoon',
+			'Name in Gold'
+		],
+		lyrics: [
+			'Two teacups and a long slow afternoon',
+			'I would learn every language just to say your name',
+			'The first monsoon and your hand finds mine'
+		]
+	},
+	energetic: {
+		genres: ['EDM', 'Hip-Hop', 'Rock', 'Bhangra'],
+		langs: ['english', 'punjabi'],
+		tags: ['workout', 'hype', 'gym', 'party'],
+		titles: ['Redline', 'Full Throttle', 'Night Sprint', 'Dhol Drop', 'Adrenaline Avenue'],
+		lyrics: [
+			'Lace them up, we run until the street lights quit',
+			'Heart like a drum machine, we do not slow down',
+			'Drop the dhol and let the whole block move'
+		]
+	},
+	focus: {
+		// Focus is instrumental-leaning: no lyrics, used to exercise the no-lyrics path.
+		genres: ['Ambient', 'Classical', 'Piano'],
+		langs: ['instrumental'],
+		tags: ['focus', 'deep-work', 'calm', 'instrumental'],
+		titles: ['Deep Current', 'Reading Room', 'Quiet Engine', 'Morning Fog', 'Steady Hands'],
+		lyrics: []
+	}
+};
+
+const ARTISTS = [
+	'The Paper Lanterns',
+	'Neon Harbour',
+	'Rhea Kaur',
+	'Midnight Tram',
+	'Aarav Sethi',
+	'Lo-Fi Llama',
+	'The Velvet Hours',
+	'Sunder and the Monsoon',
+	'Echo Mirage',
+	'Dawnline',
+	'Marigold Avenue',
+	'Zoya Blue',
+	'The Tuesday Club',
+	'Kabir Rourke',
+	'Static Orchard',
+	'Mira Del Sol',
+	'The Brass Kites',
+	'Nightjar',
+	'Simran Vale',
+	'Paper Boats',
+	'The Low Country',
+	'Anaya Frost',
+	'Cassette Society',
+	'The Harbourmasters'
+];
+
+const ALBUM_WORDS = [
+	'Sessions',
+	'Afterglow',
+	'Volume One',
+	'Late Reply',
+	'Blue Hour',
+	'Field Notes',
+	'Monsoon Tapes',
+	'City Lights',
+	'The Long EP',
+	'Northbound'
+];
+
+/** Deterministic PRNG so the catalog is identical on every run (stable demo + tests). */
+function mulberry32(seed: number): () => number {
+	let s = seed;
+	return () => {
+		s |= 0;
+		s = (s + 0x6d2b79f5) | 0;
+		let t = Math.imul(s ^ (s >>> 15), 1 | s);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+const MOOD_KEYS = Object.keys(MOODS) as MoodDimension[];
+
+/** Build the full, deterministic demo catalog of ~200 songs. */
+export function buildDemoCatalog(count = 200): DemoSong[] {
+	const rng = mulberry32(20261229);
+	const pick = <T>(arr: T[]): T => arr[Math.floor(rng() * arr.length)];
+	const songs: DemoSong[] = [];
+
+	for (let i = 0; i < count; i++) {
+		const mood = MOOD_KEYS[i % MOOD_KEYS.length];
+		const profile = MOODS[mood];
+		const artist = pick(ARTISTS);
+		const title = pick(profile.titles);
+		const genre = pick(profile.genres);
+		const language = pick(profile.langs);
+		const instrumental = language === 'instrumental';
+
+		const durationSec = 90 + Math.floor(rng() * 270);
+		const year = 1985 + Math.floor(rng() * 40);
+		const playCount = Math.floor(rng() * 40);
+		const skipCount = Math.floor(rng() * 12);
+		const daysAgoPlayed = Math.floor(rng() * 200);
+		const lastPlayedAt = playCount > 0 ? Date.now() - daysAgoPlayed * 86_400_000 : null;
+		const dateAdded = Date.now() - Math.floor(rng() * 1000) * 86_400_000;
+
+		let lyrics: string | null;
+		let lyricsStatus: DemoSong['lyricsStatus'];
+		if (instrumental) {
+			lyrics = null;
+			lyricsStatus = 'instrumental';
+		} else if (rng() < 0.12) {
+			// ~12% have no findable lyrics — exercises the fallback/Unsorted path.
+			lyrics = null;
+			lyricsStatus = 'not_found';
+		} else {
+			lyrics = profile.lyrics.slice(0, 3).join('\n');
+			lyricsStatus = 'found';
+		}
+
+		const tags = [...profile.tags.slice(0, 3), genre.toLowerCase()];
+		if (language !== 'english' && language !== 'instrumental') tags.push(language);
+
+		songs.push({
+			providerTrackId: `demo-${i}`,
+			title,
+			artist,
+			album: `${pick(ALBUM_WORDS)}`,
+			genre,
+			year,
+			durationSec,
+			language,
+			cloudStatus: 'demo',
+			playCount,
+			skipCount,
+			lastPlayedAt,
+			dateAdded,
+			mood,
+			instrumental,
+			tags,
+			lyrics,
+			lyricsStatus
+		});
+	}
+
+	return songs;
+}

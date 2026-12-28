@@ -1,5 +1,7 @@
 /** Shared entity types and enums for the data layer. */
 
+import type { ProviderCapabilities } from '../providers/types';
+
 export type ProviderType = 'demo' | 'mac' | 'apple_api' | 'ytmusic_local' | 'spotify';
 
 /** The built-in mood dimensions the engine scores against. */
@@ -57,4 +59,60 @@ export interface NewTrack {
 	skipCount?: number;
 	lastPlayedAt?: number | null;
 	dateAdded?: number | null;
+}
+
+export interface Connection {
+	id: string;
+	userId: string;
+	providerType: ProviderType;
+	displayName: string;
+	authRef: string | null;
+	capabilities: ProviderCapabilities;
+	status: string;
+	lastSyncAt: number | null;
+	createdAt: number;
+}
+
+export interface NewConnection {
+	providerType: ProviderType;
+	displayName: string;
+	capabilities: ProviderCapabilities;
+	authRef?: string | null;
+	status?: string;
+}
+
+export type LyricsStatus = 'found' | 'not_found' | 'instrumental';
+
+export interface LyricsEntry {
+	identityHash: string;
+	source: string;
+	plainText: string | null;
+	hasSynced: boolean;
+	instrumental: boolean;
+	status: LyricsStatus;
+	fetchedAt: number;
+}
+
+export interface NewLyrics {
+	identityHash: string;
+	source: string;
+	status: LyricsStatus;
+	plainText?: string | null;
+	hasSynced?: boolean;
+	instrumental?: boolean;
+}
+
+export interface Signal {
+	id: string;
+	userId: string;
+	trackId: string;
+	kind: SignalKind;
+	payload: unknown;
+	fetchedAt: number;
+}
+
+export interface NewSignal {
+	trackId: string;
+	kind: SignalKind;
+	payload: unknown;
 }
