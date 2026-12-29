@@ -178,9 +178,18 @@ export interface NewCategory {
 	position?: number;
 }
 
-/** A field a rule can test on a track (incl. the engine's computed top mood). */
-export type RuleField = 'mood' | 'language' | 'genre' | 'artist';
-export type RuleOperator = 'equals' | 'contains';
+/**
+ * A field a rule can test on a track.
+ * - `mood` — the engine's single top mood (string compare).
+ * - `language` / `genre` / `artist` — track metadata (string compare).
+ * - `mood_score` — a SECONDARY mood: value is `"<dimension>:<0..1>"`, compared with gte/lte
+ *   against that dimension's fused score. This is what lets "has some confident energy"
+ *   match without that mood having to be the single winner.
+ * - `valence` / `energy` — the two AI axes (0..1): value is a number, compared with gte/lte.
+ */
+export type RuleField = 'mood' | 'language' | 'genre' | 'artist' | 'mood_score' | 'valence' | 'energy';
+/** `equals`/`contains` for string fields; `gte`/`lte` for the numeric ones (mood_score/valence/energy). */
+export type RuleOperator = 'equals' | 'contains' | 'gte' | 'lte';
 
 export interface Rule {
 	id: string;

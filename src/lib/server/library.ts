@@ -1,6 +1,9 @@
 import { MOODS, MOOD_BY_KEY, type MoodDimension } from '../moods';
+import { PRESET_BY_SLUG, presetColor, specToRow } from '../presets';
 import type { Repositories } from './db/repositories';
-import type { Assignment } from './db/schema';
+import type { Assignment, RuleField, RuleOperator } from './db/schema';
+
+const MOOD_KEYS = new Set<string>(MOODS.map((m) => m.key));
 
 export interface ShelfTrackView {
 	id: string;
@@ -258,9 +261,130 @@ export function getCategoryDetail(
 	return { id: cat.id, name: cat.name, color: cat.color, kind: cat.kind, tracks };
 }
 
+/** A rule row as it arrives from the UI / a preset, before server-side validation. */
+export interface CategoryRuleInput {
+	field: string;
+	operator: string;
+	value: string;
+}
+
+type ValidRule = { field: RuleField; operator: RuleOperator; value: string };
+
+/**
+ * Validate one incoming rule row, normalising it into a storable rule — or null if it's
+ * malformed. This is the trust boundary: the dynamic builder and presets both feed through
+ * here, so bad fields/operators/ranges can never reach the engine.
+ */
+function validateRuleRow(row: CategoryRuleInput): ValidRule | null {
+	const value = (row.value ?? '').trim();
+	switch (row.field) {
+		case 'mood':
+			return MOOD_KEYS.has(value) ? { field: 'mood', operator: 'equals', value } : null;
+		case 'language':
+		case 'genre':
+		case 'artist': {
+			if (!value) return null;
+			const op: RuleOperator = row.operator === 'contains' ? 'contains' : 'equals';
+			return { field: row.field, operator: op, value: value.toLowerCase() };
+		}
+		case 'mood_score': {
+			if (row.operator !== 'gte' && row.operator !== 'lte') return null;
+			const idx = value.lastIndexOf(':');
+			if (idx < 0) return null;
+			const dim = value.slice(0, idx);
+			const num = Number(value.slice(idx + 1));
+			if (!MOOD_KEYS.has(dim) || !Number.isFinite(num) || num < 0 || num > 1) return null;
+			return { field: 'mood_score', operator: row.operator, value: `${dim}:${num}` };
+		}
+		case 'valence':
+		case 'energy': {
+			if (row.operator !== 'gte' && row.operator !== 'lte') return null;
+			const num = Number(value);
+			if (!Number.isFinite(num) || num < 0 || num > 1) return null;
+			return { field: row.field, operator: row.operator, value: String(num) };
+		}
+		default:
+			return null;
+	}
+}
+
+/** Pick a shelf color from a rule set: the first mood (top or secondary) it names. */
+function colorForRules(rules: ValidRule[]): string | null {
+	for (const r of rules) {
+		if (r.field === 'mood' && MOOD_KEYS.has(r.value)) {
+			return MOOD_BY_KEY[r.value as MoodDimension].color;
+		}
+		if (r.field === 'mood_score') {
+			const dim = r.value.slice(0, r.value.lastIndexOf(':'));
+			if (MOOD_KEYS.has(dim)) return MOOD_BY_KEY[dim as MoodDimension].color;
+		}
+	}
+	return null;
+}
+
+/** Find (or lazily create) the user's custom-shelves group. */
+function customGroup(repos: Repositories, userId: string) {
+	return (
+		repos.categories.listGroups(userId).find((g) => g.kind === 'custom') ??
+		repos.categories.createGroup(userId, { name: 'My shelves', kind: 'custom', position: 1 })
+	);
+}
+
+/**
+ * Create a custom category from an arbitrary set of AND-ed conditions — the full Section-3
+ * rule builder (secondary-mood thresholds, valence/energy ranges, plus the metadata filters).
+ * Invalid rows are dropped; returns null if nothing valid survived. Caller re-applies rules
+ * (cheap, from stored scores) to populate it.
+ */
+export function createCategoryFromRules(
+	repos: Repositories,
+	userId: string,
+	input: { name: string; color?: string | null; rules: CategoryRuleInput[] }
+): { id: string; ruleCount: number } | null {
+	const valid: ValidRule[] = [];
+	for (const row of input.rules) {
+		const v = validateRuleRow(row);
+		if (v) valid.push(v);
+	}
+	if (valid.length === 0) return null;
+
+	const group = customGroup(repos, userId);
+	const cat = repos.categories.create(userId, {
+		groupId: group.id,
+		name: input.name,
+		kind: 'custom',
+		color: input.color ?? colorForRules(valid)
+	});
+	for (const r of valid) {
+		repos.rules.create(userId, {
+			categoryId: cat.id,
+			field: r.field,
+			operator: r.operator,
+			value: r.value
+		});
+	}
+	return { id: cat.id, ruleCount: valid.length };
+}
+
+/** Instantiate a shipped context preset (Motivation, Party, …) as a one-click category. */
+export function createPresetCategory(
+	repos: Repositories,
+	userId: string,
+	slug: string
+): string | null {
+	const preset = PRESET_BY_SLUG.get(slug);
+	if (!preset) return null;
+	const res = createCategoryFromRules(repos, userId, {
+		name: preset.name,
+		color: presetColor(preset),
+		rules: preset.rules.map(specToRow)
+	});
+	return res?.id ?? null;
+}
+
 /**
  * Create a custom category from a base mood plus an optional language filter —
- * the UI's lightweight rule builder (this is how "Chill + Hindi" gets made). Rules
+ * the UI's lightweight quick form (this is how "Chill + Hindi" gets made). Rules
  * are AND-ed by the engine, so the caller re-runs analysis to populate it.
  */
 export function createCustomCategory(
@@ -268,35 +392,33 @@ export function createCustomCategory(
 	userId: string,
 	input: { name: string; mood: MoodDimension; language?: string | null }
 ): string {
-	let group = repos.categories.listGroups(userId).find((g) => g.kind === 'custom');
-	if (!group)
-		group = repos.categories.createGroup(userId, {
-			name: 'My shelves',
-			kind: 'custom',
-			position: 1
-		});
-
-	const cat = repos.categories.create(userId, {
-		groupId: group.id,
-		name: input.name,
-		kind: 'custom',
-		color: MOOD_BY_KEY[input.mood].color
-	});
-	repos.rules.create(userId, {
-		categoryId: cat.id,
-		field: 'mood',
-		operator: 'equals',
-		value: input.mood
-	});
+	const rules: CategoryRuleInput[] = [{ field: 'mood', operator: 'equals', value: input.mood }];
 	if (input.language && input.language.trim()) {
-		repos.rules.create(userId, {
-			categoryId: cat.id,
-			field: 'language',
-			operator: 'equals',
-			value: input.language.trim().toLowerCase()
-		});
+		rules.push({ field: 'language', operator: 'equals', value: input.language.trim() });
 	}
-	return cat.id;
+	const res = createCategoryFromRules(repos, userId, {
+		name: input.name,
+		color: MOOD_BY_KEY[input.mood].color,
+		rules
+	});
+	return res?.id ?? '';
+}
+
+/**
+ * Accept every pending Review suggestion at once: flip each low-confidence `suggested` mood
+ * assignment to `confirmed`. Only the engine's own guesses are touched — songs with no signal
+ * stay unsorted (nothing to accept), and rejected picks are left rejected. Returns the count.
+ */
+export function acceptAllSuggestions(repos: Repositories, userId: string): number {
+	const { dimById } = moodCategoryIndex(repos, userId);
+	let accepted = 0;
+	for (const a of repos.assignments.listByUser(userId)) {
+		if (a.status === 'suggested' && dimById.has(a.categoryId)) {
+			repos.assignments.setStatus(a.id, 'confirmed');
+			accepted++;
+		}
+	}
+	return accepted;
 }
 
 export interface InboxTrackView {

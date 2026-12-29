@@ -1,7 +1,7 @@
 import type { Actions, PageServerLoad } from './$types';
 import { fail } from '@sveltejs/kit';
 import { getRepositories } from '../../../lib/server/db';
-import { getReview, setTrackMood } from '../../../lib/server/library';
+import { getReview, setTrackMood, acceptAllSuggestions } from '../../../lib/server/library';
 import { MOODS, type MoodDimension } from '../../../lib/moods';
 
 const MOOD_KEYS = new Set(MOODS.map((m) => m.key));
@@ -38,5 +38,10 @@ export const actions: Actions = {
 		if (typeof trackId !== 'string') return fail(400);
 		setTrackMood(getRepositories(), locals.user.id, trackId, null);
 		return { ok: true };
+	},
+	acceptAll: ({ locals }) => {
+		if (!locals.user) return fail(401);
+		const accepted = acceptAllSuggestions(getRepositories(), locals.user.id);
+		return { ok: true, accepted };
 	}
 };

@@ -2,7 +2,12 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { openDatabase, type DB } from '../db/connection';
 import { createRepositories, type Repositories } from '../db/repositories';
 import { seedDemoLibrary } from '../providers/demo/seed';
-import { analyzeLibrary, analyzeNewTracks } from './analyze';
+import { analyzeLibrary, analyzeNewTracks, applyCustomRules } from './analyze';
+import {
+	createCategoryFromRules,
+	createPresetCategory,
+	acceptAllSuggestions
+} from '../library';
 
 let db: DB;
 let repos: Repositories;
@@ -171,5 +176,88 @@ describe('analyzeNewTracks (inbox)', () => {
 		await analyzeLibrary(repos, userId);
 		const stats = await analyzeNewTracks(repos, userId);
 		expect(stats.scored).toBe(0);
+	});
+});
+
+describe('custom categories — depth (secondary moods + valence/energy)', () => {
+	it('matches a SECONDARY mood by score threshold, not only the top mood', async () => {
+		await analyzeLibrary(repos, userId);
+		const res = createCategoryFromRules(repos, userId, {
+			name: 'Any happy tint',
+			rules: [{ field: 'mood_score', operator: 'gte', value: 'happy:0.2' }]
+		});
+		expect(res).not.toBeNull();
+		applyCustomRules(repos, userId);
+		const members = repos.assignments.listByCategory(res!.id);
+		expect(members.length).toBeGreaterThan(0);
+		for (const a of members) {
+			const happy = repos.moodScores.listByTrack(a.trackId).find((s) => s.dimension === 'happy');
+			expect(happy?.score ?? 0).toBeGreaterThanOrEqual(0.2);
+			expect(a.source).toBe('rule');
+		}
+	});
+
+	it('matches on the energy axis read from stored metrics', async () => {
+		await analyzeLibrary(repos, userId);
+		const tracks = repos.tracks.listByUser(userId);
+		repos.trackMetrics.set(userId, tracks[0].id, { valence: 0.9, energy: 0.9 });
+		repos.trackMetrics.set(userId, tracks[1].id, { valence: 0.1, energy: 0.1 });
+		const res = createCategoryFromRules(repos, userId, {
+			name: 'High energy',
+			rules: [{ field: 'energy', operator: 'gte', value: '0.6' }]
+		});
+		applyCustomRules(repos, userId);
+		const ids = repos.assignments.listByCategory(res!.id).map((a) => a.trackId);
+		expect(ids).toContain(tracks[0].id);
+		expect(ids).not.toContain(tracks[1].id);
+	});
+
+	it('rejects malformed rule rows (out-of-range, unknown field/mood)', () => {
+		expect(
+			createCategoryFromRules(repos, userId, {
+				name: 'Bad range',
+				rules: [{ field: 'energy', operator: 'gte', value: '5' }]
+			})
+		).toBeNull();
+		expect(
+			createCategoryFromRules(repos, userId, {
+				name: 'Bad field',
+				rules: [{ field: 'nope', operator: 'gte', value: '0.5' }]
+			})
+		).toBeNull();
+		expect(
+			createCategoryFromRules(repos, userId, {
+				name: 'Bad mood',
+				rules: [{ field: 'mood_score', operator: 'gte', value: 'notamood:0.5' }]
+			})
+		).toBeNull();
+	});
+
+	it('instantiates a preset and fills it from stored scores/metrics', async () => {
+		await analyzeLibrary(repos, userId);
+		for (const t of repos.tracks.listByUser(userId).slice(0, 5)) {
+			repos.trackMetrics.set(userId, t.id, { valence: 0.75, energy: 0.7 });
+		}
+		const id = createPresetCategory(repos, userId, 'feel-good'); // valence≥0.6 AND energy≥0.4
+		expect(id).not.toBeNull();
+		applyCustomRules(repos, userId);
+		expect(repos.assignments.listByCategory(id!).length).toBeGreaterThan(0);
+		expect(createPresetCategory(repos, userId, 'no-such-preset')).toBeNull();
+	});
+
+	it('accept-all confirms every suggested mood and nothing else', async () => {
+		await analyzeLibrary(repos, userId);
+		const moodCatIds = new Set(
+			[...repos.categories.moodCategoryMap(userId).values()].map((c) => c.id)
+		);
+		const suggestedBefore = repos.assignments
+			.listByUser(userId)
+			.filter((a) => a.status === 'suggested' && moodCatIds.has(a.categoryId)).length;
+		const accepted = acceptAllSuggestions(repos, userId);
+		expect(accepted).toBe(suggestedBefore);
+		const stillSuggested = repos.assignments
+			.listByUser(userId)
+			.filter((a) => a.status === 'suggested' && moodCatIds.has(a.categoryId));
+		expect(stillSuggested).toHaveLength(0);
 	});
 });

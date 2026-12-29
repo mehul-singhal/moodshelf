@@ -36,6 +36,18 @@
 		Every song has a confident mood or your manual pick. Nice.
 	</EmptyState>
 {:else}
+	<div class="toolbar">
+		<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
+		<form method="POST" action="?/acceptAll" use:enhance>
+			<button class="acceptall" type="submit">
+				Accept all best guesses
+			</button>
+		</form>
+		<span class="toolbar-note">
+			Confirms the engine’s suggested mood for every song here at once. Your manual picks are
+			untouched; you can still re-sort any song later.
+		</span>
+	</div>
 	<div class="list">
 		{#each data.items as item (item.trackId)}
 			<article class="item">
@@ -107,6 +119,39 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
+	}
+	.toolbar {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		flex-wrap: wrap;
+		margin-bottom: var(--space-4);
+		padding: var(--space-3) var(--space-4);
+		background: var(--bg-raised);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+	}
+	.acceptall {
+		font: inherit;
+		font-size: var(--text-sm);
+		font-weight: 600;
+		white-space: nowrap;
+		color: var(--accent-ink);
+		background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+		border: 1px solid var(--accent);
+		border-radius: var(--radius-pill);
+		padding: 7px 18px;
+		cursor: pointer;
+		transition: background var(--transition-fast);
+	}
+	.acceptall:hover {
+		background: color-mix(in srgb, var(--accent) 22%, var(--bg));
+	}
+	.toolbar-note {
+		font-size: var(--text-xs);
+		color: var(--ink-soft);
+		flex: 1;
+		min-width: 200px;
 	}
 	.more {
 		display: flex;

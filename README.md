@@ -10,7 +10,7 @@ Lightweight · fast · private · local-first · open source.
 
 ---
 
-Most music apps sort by artist, album, or genre. Moodshelf sorts by **mood** — the thing you actually reach for ("something chill", "something to focus to"). It reads your existing library, scores each song across six moods with a transparent confidence and a plain-language reason, lets you correct anything in one tap, and writes the results back as real playlists.
+Most music apps sort by artist, album, or genre. Moodshelf sorts by **mood** — the thing you actually reach for ("something chill", "something to focus to"). It reads your existing library, scores each song across twelve moods with a transparent confidence and a plain-language reason, lets you correct anything in one tap, and writes the results back as real playlists.
 
 It runs entirely on your machine. Nothing about your library leaves your computer unless _you_ turn on an optional cloud feature with your own API key.
 
@@ -22,8 +22,10 @@ It runs entirely on your machine. Nothing about your library leaves your compute
 
 - **Multi-signal mood engine.** Each song is scored by fusing four independent signals — **lyrics**, **crowd tags**, **genre**, and your **listening behavior** (plays/skips). No single signal can dominate, so the result is robust.
 - **Confidence & rationale, always.** Every placement shows how sure it is and _why_ ("Tagged mellow, rainy · lyrics mention rain · genre Indie"). Low-confidence songs go to a Review queue instead of being filed wrong.
-- **You're always right.** One tap in Review reassigns a song, and your choice always wins over the engine.
-- **Mood shelves + custom shelves.** The six moods (Happy, Chill, Sad, Romantic, Energetic, Focus) plus your own rules ("Romantic + Hindi").
+- **You're always right.** One tap in Review reassigns a song, and your choice always wins over the engine. In a hurry? **Accept all best guesses** confirms every pending suggestion at once (your manual picks stay untouched).
+- **Twelve mood shelves + rich custom shelves.** The twelve moods (Happy, Playful, Confident, Energetic, Romantic, Chill, Dreamy, Focus, Nostalgic, Sad, Dark, Angry) plus your own shelves built from AND-ed conditions — not just the top mood, but **secondary mood strength** ("has some _confident_ energy") and the two AI axes, **positivity (valence)** and **energy**. One analysis gives every song a full vector, so new shelves fill instantly with no re-run.
+- **One-click context presets.** Ready-made shelves — Motivation, Party, Feel-Good, Rainy Day, Wind Down, Focus Flow — built from that depth, added in a single click.
+- **Tunable auto-sort.** A Strict → Balanced → Adventurous control in Settings decides how confident a guess must be to auto-shelve vs. wait in Review — so you choose how big the Review pile is.
 - **Playlists with a preview.** See exactly what will be added/removed, confirm once, then it writes. Export any shelf as a portable **`.m3u`** file.
 - **New-songs inbox.** New tracks land in an inbox to be sorted on your terms — never silently auto-filed.
 - **Apple Music (this Mac).** Reads your local Music.app library (incl. play counts) and writes mood playlists back — all via local automation, macOS only.
@@ -71,8 +73,9 @@ Moodshelf reads your real **Apple Music / Music.app** library locally on a Mac:
 1. Start the app (`npm run dev`) and open **Settings → Sources**.
 2. Click **Connect & sync** next to _Apple Music (this Mac)_. The first time, macOS asks permission for Moodshelf's Node process to control Music — click **OK**. _(Nothing leaves your machine.)_
 3. **Settings → Enrich signals → Enrich songs** to fetch lyrics (free, no account). This makes the mood sort far more accurate. (Crowd tags via Last.fm are optional and now require a paid Last.fm Pro account — safe to skip.)
-4. Go to **Library** and click **Analyze**. Your songs are sorted; anything uncertain waits in **Review**.
-5. Open **Playlists**, review the preview, and either **Export `.m3u`** or **Push to Apple Music** to create real playlists (named `Moodshelf – <mood>`, so your own playlists are never touched).
+4. Go to **Library** and click **Analyze**. Your songs are sorted; anything uncertain waits in **Review** (clear it one tap at a time, or **Accept all best guesses**). Tune how much lands in Review under **Settings → Auto-sort**.
+5. Open **Categories** for deeper shelves: add a one-click **Quick shelf** (Motivation, Party, Rainy Day, …), or build your own from conditions like _has mood Confident ≥ 0.4_ and _energy ≥ 0.6_. They fill instantly — no re-analysis.
+6. Open **Playlists**, review the preview, and either **Export `.m3u`** or **Push to Apple Music** to create real playlists (named `Moodshelf – <mood>`, so your own playlists are never touched).
 
 ## Optional: local AI
 

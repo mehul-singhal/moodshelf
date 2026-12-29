@@ -1,6 +1,6 @@
 import { MOODS, type MoodDimension } from '../../moods';
 import type { Repositories } from '../db/repositories';
-import type { Category, Rule, RuleField, Track } from '../db/schema';
+import type { Category, Rule, RuleField, RuleOperator, Track } from '../db/schema';
 import { collectEvidence } from './engine';
 import { fuseMood, CONFIDENCE_THRESHOLD } from './fuse';
 import { aiMoodReading } from '../ai/evidence';
@@ -56,29 +56,160 @@ function buildContext(repos: Repositories, track: Track): MoodSignalContext {
 	};
 }
 
-function fieldValue(field: RuleField, track: Track, topMood: MoodDimension | null): string | null {
+/**
+ * Everything a rule can test about one track: its metadata, the engine's single top mood,
+ * the full per-dimension mood vector (for SECONDARY-mood rules), and the two AI axes. Built
+ * once per track so a category's rules evaluate against stored depth, not just the winner.
+ */
+export interface RuleEvalContext {
+	track: Track;
+	topMood: MoodDimension | null;
+	scores: Partial<Record<MoodDimension, number>>;
+	valence: number | null;
+	energy: number | null;
+}
+
+function stringField(field: RuleField, ctx: RuleEvalContext): string | null {
 	switch (field) {
 		case 'mood':
-			return topMood;
+			return ctx.topMood;
 		case 'language':
-			return track.language;
+			return ctx.track.language;
 		case 'genre':
-			return track.genre;
+			return ctx.track.genre;
 		case 'artist':
-			return track.artist;
+			return ctx.track.artist;
+		default:
+			return null;
 	}
 }
 
-function ruleMatches(rule: Rule, track: Track, topMood: MoodDimension | null): boolean {
-	const actual = fieldValue(rule.field, track, topMood);
-	if (actual == null) return false;
-	const a = actual.toLowerCase();
-	const v = rule.value.toLowerCase();
-	return rule.operator === 'equals' ? a === v : a.includes(v);
+/** actual vs threshold under a numeric operator; unknown/non-finite inputs never match. */
+function compareNum(actual: number, operator: RuleOperator, threshold: number): boolean {
+	if (!Number.isFinite(threshold) || !Number.isFinite(actual)) return false;
+	return operator === 'lte' ? actual <= threshold : actual >= threshold;
+}
+
+/** Parse a `mood_score` rule value of the form `"<dimension>:<number>"`. */
+function parseMoodScoreValue(value: string): { dim: MoodDimension; threshold: number } | null {
+	const idx = value.lastIndexOf(':');
+	if (idx < 0) return null;
+	const dim = value.slice(0, idx) as MoodDimension;
+	const threshold = Number(value.slice(idx + 1));
+	return Number.isFinite(threshold) ? { dim, threshold } : null;
+}
+
+function ruleMatches(rule: Rule, ctx: RuleEvalContext): boolean {
+	switch (rule.field) {
+		case 'mood':
+		case 'language':
+		case 'genre':
+		case 'artist': {
+			const actual = stringField(rule.field, ctx);
+			if (actual == null) return false;
+			const a = actual.toLowerCase();
+			const v = rule.value.toLowerCase();
+			return rule.operator === 'equals' ? a === v : a.includes(v);
+		}
+		case 'mood_score': {
+			const parsed = parseMoodScoreValue(rule.value);
+			if (!parsed) return false;
+			return compareNum(ctx.scores[parsed.dim] ?? 0, rule.operator, parsed.threshold);
+		}
+		case 'valence':
+			return ctx.valence != null && compareNum(ctx.valence, rule.operator, Number(rule.value));
+		case 'energy':
+			return ctx.energy != null && compareNum(ctx.energy, rule.operator, Number(rule.value));
+	}
+}
+
+const OP_SYMBOL: Record<RuleOperator, string> = {
+	equals: 'is',
+	contains: 'contains',
+	gte: '≥',
+	lte: '≤'
+};
+
+/** A short human sentence for one rule, used as the assignment's "why". */
+function describeRule(r: Rule): string {
+	if (r.field === 'mood_score') {
+		const parsed = parseMoodScoreValue(r.value);
+		return parsed
+			? `${parsed.dim} ${OP_SYMBOL[r.operator]} ${parsed.threshold}`
+			: `mood score ${r.value}`;
+	}
+	if (r.field === 'valence' || r.field === 'energy') {
+		return `${r.field} ${OP_SYMBOL[r.operator]} ${r.value}`;
+	}
+	return `${r.field} ${OP_SYMBOL[r.operator]} ${r.value}`;
 }
 
 function describeRules(rules: Rule[]): string {
-	return rules.map((r) => `${r.field} ${r.operator} ${r.value}`).join(' and ');
+	return rules.map(describeRule).join(' and ');
+}
+
+/** Build the per-track rule context from an already-computed mood vector + axes. */
+function makeContext(
+	track: Track,
+	topMood: MoodDimension | null,
+	scores: Partial<Record<MoodDimension, number>>,
+	valence: number | null,
+	energy: number | null
+): RuleEvalContext {
+	return { track, topMood, scores, valence, energy };
+}
+
+/** Read a track's stored mood vector + axes into a rule context (for AI-free rebuilds). */
+function contextFromStored(
+	repos: Repositories,
+	track: Track
+): { ctx: RuleEvalContext; top: MoodDimension | null; confidence: number; rationale: string; scored: boolean } {
+	const scores: Partial<Record<MoodDimension, number>> = {};
+	let top: MoodDimension | null = null;
+	let best = 0;
+	let confidence = 0;
+	let rationale = '';
+	const rows = repos.moodScores.listByTrack(track.id);
+	for (const s of rows) {
+		scores[s.dimension] = s.score;
+		if (s.score > best) {
+			best = s.score;
+			top = s.dimension;
+		}
+		confidence = s.confidence;
+		rationale = s.rationale ?? '';
+	}
+	const metrics = repos.trackMetrics.get(track.id);
+	return {
+		ctx: makeContext(track, top, scores, metrics?.valence ?? null, metrics?.energy ?? null),
+		top,
+		confidence,
+		rationale,
+		scored: rows.length > 0
+	};
+}
+
+/** Apply every custom category's rules to a track context, upserting on an all-rules match. */
+function applyRulesToContext(
+	repos: Repositories,
+	userId: string,
+	ctx: RuleEvalContext,
+	rulesByCategory: Map<string, Rule[]>,
+	onApplied?: () => void
+): void {
+	for (const [categoryId, catRules] of rulesByCategory) {
+		if (catRules.length > 0 && catRules.every((r) => ruleMatches(r, ctx))) {
+			repos.assignments.upsert(userId, {
+				trackId: ctx.track.id,
+				categoryId,
+				source: 'rule',
+				confidence: null,
+				reason: describeRules(catRules),
+				status: 'confirmed'
+			});
+			onApplied?.();
+		}
+	}
 }
 
 /**
@@ -215,16 +346,24 @@ async function analyzeOneTrack(
 ): Promise<void> {
 	const ctx = buildContext(repos, track);
 	const evidence = collectEvidence(ctx);
+	let valence: number | null = null;
+	let energy: number | null = null;
 	if (model) {
 		const reading = await aiMoodReading(model, ctx);
 		evidence.push(...reading.evidence);
+		valence = reading.valence;
+		energy = reading.energy;
 		// Store the two overall axes (null when no AI read happened) for custom categories.
-		if (reading.valence !== null || reading.energy !== null) {
-			repos.trackMetrics.set(userId, track.id, {
-				valence: reading.valence,
-				energy: reading.energy
-			});
+		if (valence !== null || energy !== null) {
+			repos.trackMetrics.set(userId, track.id, { valence, energy });
 		}
+	}
+	// No fresh AI read this pass? Fall back to any previously-stored axes so valence/energy
+	// rules keep matching across AI-free rebuilds.
+	if (valence === null && energy === null) {
+		const prior = repos.trackMetrics.get(track.id);
+		valence = prior?.valence ?? null;
+		energy = prior?.energy ?? null;
 	}
 	const fused = fuseMood(evidence);
 
@@ -245,8 +384,7 @@ async function analyzeOneTrack(
 	assignTrack(
 		repos,
 		userId,
-		track,
-		fused.top,
+		makeContext(track, fused.top, fused.scores, valence, energy),
 		fused.confidence,
 		fused.rationale,
 		moodCats,
@@ -265,8 +403,7 @@ async function analyzeOneTrack(
 function assignTrack(
 	repos: Repositories,
 	userId: string,
-	track: Track,
-	top: MoodDimension | null,
+	ctx: RuleEvalContext,
 	confidence: number,
 	rationale: string,
 	moodCats: Map<MoodDimension, Category>,
@@ -274,6 +411,8 @@ function assignTrack(
 	rulesByCategory: Map<string, Rule[]>,
 	stats: AnalyzeStats
 ): void {
+	const track = ctx.track;
+	const top = ctx.topMood;
 	// Mood assignment — manual pick (survives clearGenerated) wins over the engine.
 	const hasManualMood = repos.assignments
 		.listByTrack(track.id)
@@ -300,20 +439,10 @@ function assignTrack(
 		stats.unsorted++;
 	}
 
-	// Custom categories: assign when every rule matches.
-	for (const [categoryId, catRules] of rulesByCategory) {
-		if (catRules.every((r) => ruleMatches(r, track, top))) {
-			repos.assignments.upsert(userId, {
-				trackId: track.id,
-				categoryId,
-				source: 'rule',
-				confidence: null,
-				reason: describeRules(catRules),
-				status: 'confirmed'
-			});
-			stats.ruleAssignments++;
-		}
-	}
+	// Custom categories: assign when every rule matches (reads the full mood vector + axes).
+	applyRulesToContext(repos, userId, ctx, rulesByCategory, () => {
+		stats.ruleAssignments++;
+	});
 }
 
 /**
@@ -397,25 +526,12 @@ export function reshelveFromScores(repos: Repositories, userId: string): Analyze
 	const { moodCats, moodCatIds, rulesByCategory } = buildAnalyzeMaps(repos, userId);
 	const stats = emptyStats();
 	for (const track of repos.tracks.listByUser(userId)) {
-		const scores = repos.moodScores.listByTrack(track.id);
-		let top: MoodDimension | null = null;
-		let best = 0;
-		let confidence = 0;
-		let rationale = '';
-		for (const s of scores) {
-			if (s.score > best) {
-				best = s.score;
-				top = s.dimension;
-			}
-			confidence = s.confidence;
-			rationale = s.rationale ?? '';
-		}
-		if (scores.length > 0) stats.scored++;
+		const { ctx, confidence, rationale, scored } = contextFromStored(repos, track);
+		if (scored) stats.scored++;
 		assignTrack(
 			repos,
 			userId,
-			track,
-			top,
+			ctx,
 			confidence,
 			rationale,
 			moodCats,
@@ -444,28 +560,10 @@ export function applyCustomRules(repos: Repositories, userId: string): number {
 
 	let applied = 0;
 	for (const track of repos.tracks.listByUser(userId)) {
-		// Top mood = highest-scoring dimension in the stored scores (null if none > 0).
-		let top: MoodDimension | null = null;
-		let best = 0;
-		for (const s of repos.moodScores.listByTrack(track.id)) {
-			if (s.score > best) {
-				best = s.score;
-				top = s.dimension;
-			}
-		}
-		for (const [categoryId, catRules] of rulesByCategory) {
-			if (catRules.every((r) => ruleMatches(r, track, top))) {
-				repos.assignments.upsert(userId, {
-					trackId: track.id,
-					categoryId,
-					source: 'rule',
-					confidence: null,
-					reason: describeRules(catRules),
-					status: 'confirmed'
-				});
-				applied++;
-			}
-		}
+		const { ctx } = contextFromStored(repos, track);
+		applyRulesToContext(repos, userId, ctx, rulesByCategory, () => {
+			applied++;
+		});
 	}
 	return applied;
 }
