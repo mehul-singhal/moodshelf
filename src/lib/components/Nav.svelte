@@ -9,7 +9,13 @@
 	let { variant = 'rail' }: Props = $props();
 
 	/** Route ids (incl. the (app) group) — what `resolve()` expects; it returns the URL path. */
-	type RouteId = '/(app)' | '/(app)/categories' | '/(app)/review' | '/(app)/new' | '/(app)/settings';
+	type RouteId =
+		| '/(app)'
+		| '/(app)/categories'
+		| '/(app)/playlists'
+		| '/(app)/review'
+		| '/(app)/new'
+		| '/(app)/settings';
 
 	interface NavItem {
 		id: RouteId;
@@ -29,6 +35,12 @@
 				'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z',
 				'M7 7h.01'
 			]
+		},
+		{
+			id: '/(app)/playlists',
+			label: 'Playlists',
+			d: ['M21 15V6', 'M19 18a2 2 0 1 0-4 0 2 2 0 0 0 4 0Z', 'M3 12h7', 'M3 6h11', 'M3 18h4'],
+			c: [[6, 18, 3]]
 		},
 		{
 			id: '/(app)/review',
