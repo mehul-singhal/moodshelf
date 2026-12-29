@@ -89,8 +89,8 @@
 		<span class="meta">
 			<span class="sname">Crowd tags — Last.fm</span>
 			<span class="sub">
-				{#if hasLastfmKey}Connected.{:else}Optional. Needs a free Last.fm API key for the strongest
-					signal.{/if}
+				{#if hasLastfmKey}Connected.{:else}Optional — crowd tags now require a paid Last.fm Pro
+					account. You can skip this: lyrics and local AI already carry mood.{/if}
 			</span>
 		</span>
 		{#if hasLastfmKey}
@@ -112,7 +112,7 @@
 				target="_blank"
 				rel="noreferrer noopener"
 			>
-				Get a key ↗
+				Get a key (needs Pro) ↗
 			</a>
 		</form>
 		{#if form?.lastfmError}<p class="err">{form.lastfmError}</p>{/if}
