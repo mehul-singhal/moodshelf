@@ -1,6 +1,8 @@
 <script lang="ts">
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import LocalAiPanel from '#lib/components/LocalAiPanel.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import { enhance } from '$app/forms';
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -30,21 +32,53 @@
 
 <section class="card">
 	<div class="card-head">
-		<h2>Library</h2>
-		<p>Where your songs come from.</p>
+		<h2>Sources</h2>
+		<p>Where your songs come from. Reading a library is safe; writing playlists back always waits for your confirmation.</p>
 	</div>
-	{#if data.seeded}
-		<dl class="stats">
-			<div><dt>Songs</dt><dd>{data.trackCount}</dd></div>
-			{#each data.connections as c (c.displayName)}
-				<div>
-					<dt>{c.displayName} <span class="tag">{c.providerType}</span></dt>
-					<dd>last synced {fmtDate(c.lastSyncAt)}</dd>
-				</div>
+
+	{#if form?.synced}
+		<p class="synced">Synced — {form.added} new {form.added === 1 ? 'song' : 'songs'} added of {form.total} in the library.</p>
+	{:else if form?.syncError}
+		<p class="sync-error">{form.syncError}</p>
+	{/if}
+
+	{#if data.connections.length > 0}
+		<ul class="sources">
+			{#each data.connections as c (c.id)}
+				<li>
+					<span class="meta">
+						<span class="sname">{c.displayName} <span class="tag">{c.providerType}</span></span>
+						<span class="sub">{c.trackCount} songs · last synced {fmtDate(c.lastSyncAt)}</span>
+					</span>
+					{#if c.resyncable}
+						<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
+						<form method="POST" action="?/resync" use:enhance>
+							<input type="hidden" name="type" value={c.providerType} />
+							<Button variant="subtle" type="submit">Re-sync</Button>
+						</form>
+					{/if}
+				</li>
 			{/each}
-		</dl>
-	{:else}
-		<p class="muted">No library yet. Run <code>npm run seed:demo</code> to load the demo.</p>
+		</ul>
+	{/if}
+
+	{#if data.sources.length > 0}
+		<div class="connect">
+			<h3>Add a source</h3>
+			{#each data.sources as s (s.type)}
+				<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
+				<form method="POST" action="?/connectSource" use:enhance class="connect-row">
+					<input type="hidden" name="type" value={s.type} />
+					<span class="meta">
+						<span class="sname">{s.displayName}</span>
+						{#if s.localOnly}<span class="sub">Runs locally on this machine — nothing leaves it.</span>{/if}
+					</span>
+					<Button type="submit">Connect & sync</Button>
+				</form>
+			{/each}
+		</div>
+	{:else if data.connections.length === 0}
+		<p class="muted">No sources available here. Run <code>npm run seed:demo</code> to load the demo library.</p>
 	{/if}
 </section>
 
@@ -80,29 +114,6 @@
 		color: var(--ink-faint);
 		font-size: var(--text-sm);
 	}
-	.stats {
-		margin: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-	}
-	.stats div {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: var(--space-4);
-		border-bottom: 1px solid var(--border);
-		padding-bottom: var(--space-2);
-	}
-	dt {
-		font-weight: 600;
-		font-size: var(--text-sm);
-	}
-	dd {
-		margin: 0;
-		color: var(--ink-soft);
-		font-size: var(--text-sm);
-	}
 	.tag {
 		font-size: var(--text-xs);
 		font-weight: 600;
@@ -118,5 +129,66 @@
 		border-radius: var(--radius-sm);
 		padding: 2px 6px;
 		font-size: 0.9em;
+	}
+	.synced {
+		background: var(--accent-soft);
+		color: var(--accent-ink);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius-md);
+		font-size: var(--text-sm);
+		font-weight: 600;
+		margin: 0 0 var(--space-4);
+	}
+	.sync-error {
+		background: color-mix(in srgb, var(--mood-sad) 20%, var(--bg));
+		color: var(--ink);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius-md);
+		font-size: var(--text-sm);
+		margin: 0 0 var(--space-4);
+	}
+	.sources {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+	.sources li,
+	.connect-row {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-3) var(--space-4);
+		background: var(--bg);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+	}
+	.meta {
+		display: flex;
+		flex-direction: column;
+	}
+	.sname {
+		font-weight: 600;
+		font-size: var(--text-sm);
+	}
+	.sub {
+		color: var(--ink-faint);
+		font-size: var(--text-xs);
+	}
+	.sources form,
+	.connect-row :global(button) {
+		margin-left: auto;
+	}
+	.connect {
+		margin-top: var(--space-5);
+	}
+	.connect h3 {
+		font-size: var(--text-sm);
+		margin: 0 0 var(--space-3);
+	}
+	.connect-row {
+		margin-top: var(--space-2);
 	}
 </style>

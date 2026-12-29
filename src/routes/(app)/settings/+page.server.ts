@@ -4,20 +4,38 @@ import { getRepositories } from '../../../lib/server/db';
 import { getAiOverview } from '../../../lib/server/ai/status';
 import { getAiConfig, setAiConfig } from '../../../lib/server/ai/config';
 import { validateOpenAiKey } from '../../../lib/server/ai/openai';
+import { availableSources, makeProvider, syncProvider } from '../../../lib/server/sync';
+import { analyzeNewTracks } from '../../../lib/server/mood/analyze';
+import type { ProviderType } from '../../../lib/server/db/schema';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	if (!locals.user) return { seeded: false, trackCount: 0, connections: [], ai: null };
+	if (!locals.user) {
+		return { seeded: false, trackCount: 0, connections: [], sources: [], ai: null };
+	}
 	const repos = getRepositories();
-	const connections = repos.connections.listByUser(locals.user.id).map((c) => ({
+	const userId = locals.user.id;
+	const trackByConnection = new Map<string, number>();
+	for (const t of repos.tracks.listByUser(userId)) {
+		trackByConnection.set(t.connectionId, (trackByConnection.get(t.connectionId) ?? 0) + 1);
+	}
+	const connections = repos.connections.listByUser(userId).map((c) => ({
+		id: c.id,
 		displayName: c.displayName,
 		providerType: c.providerType,
-		lastSyncAt: c.lastSyncAt
+		lastSyncAt: c.lastSyncAt,
+		trackCount: trackByConnection.get(c.id) ?? 0,
+		/** Can we reconstruct a live provider to re-sync it? (demo can't be re-read) */
+		resyncable: makeProvider(c.providerType) !== null
 	}));
+	const connectedTypes = new Set(connections.map((c) => c.providerType));
+	const sources = availableSources().filter((s) => !connectedTypes.has(s.type));
+
 	return {
 		seeded: true,
-		trackCount: repos.tracks.countByUser(locals.user.id),
+		trackCount: repos.tracks.countByUser(userId),
 		connections,
-		ai: await getAiOverview(repos, locals.user.id)
+		sources,
+		ai: await getAiOverview(repos, userId)
 	};
 };
 
@@ -26,7 +44,33 @@ function str(form: FormData, key: string): string {
 	return typeof v === 'string' ? v.trim() : '';
 }
 
+/** Connect/re-sync a provider by type, then sort any new arrivals (free, no paid AI). */
+async function runSync(userId: string, type: ProviderType) {
+	const provider = makeProvider(type);
+	if (!provider) return fail(400, { syncError: 'That source can’t be synced here.' });
+	const repos = getRepositories();
+	try {
+		const result = await syncProvider(repos, userId, provider);
+		await analyzeNewTracks(repos, userId); // signal-based; no AI cost
+		return { synced: true, added: result.added, total: result.total };
+	} catch (e) {
+		return fail(500, { syncError: e instanceof Error ? e.message : 'Sync failed.' });
+	}
+}
+
 export const actions: Actions = {
+	connectSource: async ({ request, locals }) => {
+		if (!locals.user) return fail(401);
+		const type = str(await request.formData(), 'type') as ProviderType;
+		return runSync(locals.user.id, type);
+	},
+
+	resync: async ({ request, locals }) => {
+		if (!locals.user) return fail(401);
+		const type = str(await request.formData(), 'type') as ProviderType;
+		return runSync(locals.user.id, type);
+	},
+
 	useLocal: async ({ request, locals }) => {
 		if (!locals.user) return fail(401);
 		const model = str(await request.formData(), 'model');
