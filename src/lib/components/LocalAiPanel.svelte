@@ -128,12 +128,14 @@
 		<!-- Recommended to download -->
 		{#if toInstall.length > 0}
 			<div class="block">
-				<h3>Recommended</h3>
+				<h3>Download a model</h3>
+					<p class="muted choose-hint">Bigger models read mood more accurately but need more disk space and RAM. If unsure, pick the default — it's the best balance for most machines.</p>
 				<ul class="models">
 					{#each toInstall as r (r.name)}
 						<li>
 							<span class="mname">{r.label}</span>
-							{#if r.note}<span class="muted reason">{r.note}</span>{/if}
+														<span class="why">{r.why}</span>
+								<span class={['badge', 'tier', r.default && 'is-default']}>{r.default ? 'Default' : r.tier}</span>
 							<span class="size">{r.sizeGb} GB · needs ~{r.ramGb} GB RAM</span>
 							{#if pulls[r.name]}
 								<span class="progress">
@@ -303,6 +305,25 @@
 	.badge.unusable {
 		background: color-mix(in srgb, var(--mood-sad) 18%, var(--bg));
 		color: var(--ink-soft);
+	}
+	.badge.tier {
+		background: color-mix(in srgb, var(--mood-chill) 20%, var(--bg));
+		color: var(--ink-soft);
+	}
+	.badge.tier.is-default {
+		background: var(--accent-soft);
+		color: var(--accent-ink);
+	}
+	.choose-hint {
+		margin: calc(var(--space-1) * -1) 0 var(--space-3);
+		font-size: var(--text-xs);
+	}
+	.why {
+		order: 10;
+		flex-basis: 100%;
+		color: var(--ink-soft);
+		font-size: var(--text-xs);
+		line-height: 1.45;
 	}
 	.reason {
 		flex: 1;

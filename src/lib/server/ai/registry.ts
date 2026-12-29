@@ -4,12 +4,55 @@ import type { InstalledModel, ModelStatus, RecommendedModel } from './types';
  * Curated models we know work well for "read lyrics → mood JSON", shipped with the
  * app so it works offline. getRecommendedModels() tries a tiny anonymous manifest
  * first (to stay current) and falls back to this list — no personal data is sent.
+ *
+ * Ordered best starting-point first. Each carries a plain-language `why` so the user
+ * can trade quality against disk space and RAM, and exactly one is the `default`.
+ * The sweet spot is ~3B: in our own testing a 3B model reads mood accurately and
+ * agrees with the crowd tags, while a 1B model collapses most songs to one mood and
+ * only survives because the other signals outvote it.
  */
 export const BUNDLED_RECOMMENDED: RecommendedModel[] = [
-	{ name: 'llama3.2:3b', label: 'Llama 3.2 (3B)', sizeGb: 2.0, ramGb: 8, note: 'Great all-round default' },
-	{ name: 'qwen2.5:3b', label: 'Qwen 2.5 (3B)', sizeGb: 1.9, ramGb: 8, note: 'Strong at following JSON' },
-	{ name: 'llama3.2:1b', label: 'Llama 3.2 (1B)', sizeGb: 1.3, ramGb: 4, note: 'Lightest — for small machines' },
-	{ name: 'phi3.5', label: 'Phi 3.5 (3.8B)', sizeGb: 2.2, ramGb: 8 }
+	{
+		name: 'llama3.2:3b',
+		label: 'Llama 3.2 (3B)',
+		sizeGb: 2.0,
+		ramGb: 8,
+		tier: 'Recommended',
+		why: 'Best balance we tested — reads mood accurately and agrees with crowd tags, yet runs on most laptops. Start here.',
+		default: true
+	},
+	{
+		name: 'qwen2.5:3b',
+		label: 'Qwen 2.5 (3B)',
+		sizeGb: 1.9,
+		ramGb: 8,
+		tier: 'Also great',
+		why: 'Same size as the default and the most reliable at returning clean JSON — a good switch if Llama ever misbehaves.'
+	},
+	{
+		name: 'llama3.1:8b',
+		label: 'Llama 3.1 (8B)',
+		sizeGb: 4.7,
+		ramGb: 16,
+		tier: 'Best quality',
+		why: 'Sharper on subtle or mixed-mood lyrics. Pick it only if you have ~16 GB RAM and the disk space — overkill for most libraries.'
+	},
+	{
+		name: 'phi3.5',
+		label: 'Phi 3.5 (3.8B)',
+		sizeGb: 2.2,
+		ramGb: 8,
+		tier: 'Also great',
+		why: 'Slightly larger than the default with strong reasoning for its size — a solid alternative in the same RAM class.'
+	},
+	{
+		name: 'llama3.2:1b',
+		label: 'Llama 3.2 (1B)',
+		sizeGb: 1.3,
+		ramGb: 4,
+		tier: 'Lightweight',
+		why: 'Smallest and fastest, runs in ~4 GB RAM — but its mood scores are weak alone, so only choose it on a low-memory machine.'
+	}
 ];
 
 const RECOMMENDED_BASE_NAMES = new Set(BUNDLED_RECOMMENDED.map((m) => baseName(m.name)));

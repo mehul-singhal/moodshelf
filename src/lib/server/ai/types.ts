@@ -44,7 +44,12 @@ export interface RecommendedModel {
 	label: string;
 	sizeGb: number;
 	ramGb: number;
-	note?: string;
+	/** Short tier shown as a badge: "Recommended", "Best quality", "Lightweight", etc. */
+	tier: string;
+	/** One plain-language sentence: the quality/space trade-off, so the user can choose. */
+	why: string;
+	/** Exactly one entry is the out-of-the-box default pick. */
+	default?: boolean;
 }
 
 export interface AiConfig {
