@@ -309,6 +309,47 @@ function assignTrack(
 }
 
 /**
+ * Re-analyze a specific set of tracks by id — used after enrichment to re-score ONLY the
+ * songs whose lyrics/tags just changed, never the whole library. Clears each track's
+ * generated assignment first (so a changed mood doesn't leave it double-shelved); manual
+ * picks survive. No global clear, so the rest of the library is untouched.
+ */
+export async function analyzeTrackIds(
+	repos: Repositories,
+	userId: string,
+	trackIds: string[],
+	opts: ScopedAnalyzeOptions = {}
+): Promise<AnalyzeStats> {
+	const ids = [...new Set(trackIds)];
+	const stats = emptyStats();
+	if (ids.length === 0) return stats;
+
+	repos.categories.ensureDefaults(userId);
+	const { moodCats, moodCatIds, rulesByCategory } = buildAnalyzeMaps(repos, userId);
+	const byId = new Map(repos.tracks.listByUser(userId).map((t) => [t.id, t]));
+
+	let done = 0;
+	for (const id of ids) {
+		if (opts.isCancelled?.()) break;
+		const track = byId.get(id);
+		if (!track) continue;
+		repos.assignments.clearGeneratedForTrack(id);
+		await analyzeOneTrack(
+			repos,
+			userId,
+			track,
+			moodCats,
+			moodCatIds,
+			rulesByCategory,
+			opts.model,
+			stats
+		);
+		opts.onProgress?.(++done, ids.length);
+	}
+	return stats;
+}
+
+/**
  * Build the per-user maps the analyzer needs: dimension→category, the set of mood
  * category ids, and rules grouped by custom category.
  */

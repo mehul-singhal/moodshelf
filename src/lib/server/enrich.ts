@@ -20,6 +20,9 @@ export interface EnrichOptions {
 	 *  limiter. Without this, large libraries get throttled and tracks are silently
 	 *  deferred (they retry on the next run, but the first pass looks falsely complete). */
 	delayMs?: number;
+	/** Ids of tracks whose signals actually changed this run are pushed here, so the caller
+	 *  re-analyzes ONLY those — never the whole library. */
+	touched?: string[];
 }
 
 /**
@@ -58,6 +61,7 @@ export async function* enrichLibrary(
 		const batch = queue.slice(i, i + concurrency);
 		await Promise.all(
 			batch.map(async (track) => {
+				let changed = false;
 				// Lyrics (skip if already cached).
 				if (!repos.lyrics.get(track.identityHash)) {
 					const r = await fetchLrclibLyrics({
@@ -77,6 +81,7 @@ export async function* enrichLibrary(
 							instrumental: r.instrumental
 						});
 						if (status === 'found') progress.lyricsFound++;
+						changed = true;
 					}
 				}
 				// Tags (skip if already present).
@@ -93,8 +98,10 @@ export async function* enrichLibrary(
 							payload: { tags }
 						});
 						progress.tagsFound++;
+						changed = true;
 					}
 				}
+				if (changed) opts.touched?.push(track.id);
 			})
 		);
 		progress.done = Math.min(i + concurrency, queue.length);
