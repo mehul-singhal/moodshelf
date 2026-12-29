@@ -8,6 +8,9 @@ import { createMoodScoresRepository, type MoodScoresRepository } from './moodSco
 import { createCategoriesRepository, type CategoriesRepository } from './categories';
 import { createRulesRepository, type RulesRepository } from './rules';
 import { createAssignmentsRepository, type AssignmentsRepository } from './assignments';
+import { createPlaylistsRepository, type PlaylistsRepository } from './playlists';
+import { createPlaylistTracksRepository, type PlaylistTracksRepository } from './playlistTracks';
+import { createWriteOpsRepository, type WriteOpsRepository } from './writeOps';
 import { createSettingsRepository, type SettingsRepository } from './settings';
 
 /**
@@ -25,6 +28,9 @@ export interface Repositories {
 	categories: CategoriesRepository;
 	rules: RulesRepository;
 	assignments: AssignmentsRepository;
+	playlists: PlaylistsRepository;
+	playlistTracks: PlaylistTracksRepository;
+	writeOps: WriteOpsRepository;
 	settings: SettingsRepository;
 }
 
@@ -39,6 +45,9 @@ export function createRepositories(db: DB): Repositories {
 		categories: createCategoriesRepository(db),
 		rules: createRulesRepository(db),
 		assignments: createAssignmentsRepository(db),
+		playlists: createPlaylistsRepository(db),
+		playlistTracks: createPlaylistTracksRepository(db),
+		writeOps: createWriteOpsRepository(db),
 		settings: createSettingsRepository(db)
 	};
 }
@@ -53,5 +62,8 @@ export type {
 	CategoriesRepository,
 	RulesRepository,
 	AssignmentsRepository,
+	PlaylistsRepository,
+	PlaylistTracksRepository,
+	WriteOpsRepository,
 	SettingsRepository
 };

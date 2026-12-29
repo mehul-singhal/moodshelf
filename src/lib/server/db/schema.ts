@@ -221,3 +221,69 @@ export interface NewAssignment {
 	reason?: string | null;
 	status?: AssignmentStatus;
 }
+
+export type PlaylistStatus = 'draft' | 'synced';
+
+export interface Playlist {
+	id: string;
+	userId: string;
+	name: string;
+	/** For a category-backed playlist, the source category's id. */
+	categoryExpr: string | null;
+	connectionId: string | null;
+	providerPlaylistId: string | null;
+	/** True when Moodshelf created it (so we never rewrite a playlist the user made). */
+	createdByApp: boolean;
+	linkedExisting: boolean;
+	/** Don't write a playlist smaller than this (avoids a shelf of one song). */
+	minSize: number;
+	status: PlaylistStatus;
+	createdAt: number;
+}
+
+export interface NewPlaylist {
+	name: string;
+	categoryExpr?: string | null;
+	connectionId?: string | null;
+	providerPlaylistId?: string | null;
+	createdByApp?: boolean;
+	linkedExisting?: boolean;
+	minSize?: number;
+	status?: PlaylistStatus;
+}
+
+export interface PlaylistTrack {
+	id: string;
+	playlistId: string;
+	trackId: string;
+	position: number;
+	/** 1 once this membership has been committed (synced/exported). */
+	written: boolean;
+}
+
+/** An append-only audit trail of every outbound write, so a sync is inspectable and safe. */
+export type WriteOpType = 'sync_playlist' | 'export_playlist';
+export type WriteOpStatus = 'done' | 'skipped' | 'error';
+
+export interface WriteOp {
+	id: string;
+	userId: string;
+	runId: string | null;
+	connectionId: string | null;
+	opType: WriteOpType;
+	target: string | null;
+	payloadHash: string | null;
+	status: WriteOpStatus;
+	error: string | null;
+	createdAt: number;
+}
+
+export interface NewWriteOp {
+	runId?: string | null;
+	connectionId?: string | null;
+	opType: WriteOpType;
+	target?: string | null;
+	payloadHash?: string | null;
+	status: WriteOpStatus;
+	error?: string | null;
+}
