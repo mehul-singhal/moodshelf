@@ -67,14 +67,19 @@
 <section class="card">
 	<div class="card-head">
 		<h2>Enrich signals</h2>
-		<p>Fetch lyrics and crowd tags so moods are read from how songs actually sound and what listeners feel — not just genre.</p>
+		<p>
+			Fetch lyrics and crowd tags so moods are read from how songs actually sound and what listeners
+			feel — not just genre.
+		</p>
 	</div>
 
 	<div class="block">
 		<span class="dot on"></span>
 		<span class="meta">
 			<span class="sname">Lyrics — LRCLIB</span>
-			<span class="sub">Free, no account. Nothing about you is sent — only each song’s title and artist.</span>
+			<span class="sub">
+				Free, no account. Nothing about you is sent — only each song’s title and artist.
+			</span>
 		</span>
 		<span class="ok">Ready</span>
 	</div>
@@ -84,7 +89,8 @@
 		<span class="meta">
 			<span class="sname">Crowd tags — Last.fm</span>
 			<span class="sub">
-				{#if hasLastfmKey}Connected.{:else}Optional. Needs a free Last.fm API key for the strongest signal.{/if}
+				{#if hasLastfmKey}Connected.{:else}Optional. Needs a free Last.fm API key for the strongest
+					signal.{/if}
 			</span>
 		</span>
 		{#if hasLastfmKey}
@@ -100,7 +106,14 @@
 		<form method="POST" action="?/verifyLastfm" use:enhance class="keyrow">
 			<input name="apiKey" type="password" placeholder="Last.fm API key" autocomplete="off" />
 			<Button variant="subtle" type="submit">Connect</Button>
-			<a class="getkey" href="https://www.last.fm/api/account/create" target="_blank" rel="noreferrer noopener">Get a key ↗</a>
+			<a
+				class="getkey"
+				href="https://www.last.fm/api/account/create"
+				target="_blank"
+				rel="noreferrer noopener"
+			>
+				Get a key ↗
+			</a>
 		</form>
 		{#if form?.lastfmError}<p class="err">{form.lastfmError}</p>{/if}
 	{/if}
@@ -110,14 +123,17 @@
 			<div class="progress">
 				<span class="bar" style="width: {phase === 'analyzing' ? 100 : percent}%"></span>
 				<span class="plabel">
-					{#if phase === 'analyzing'}Re-sorting your library…{:else}Enriching {done}/{total} · {lyricsFound} lyrics{#if tagsFound}, {tagsFound} tagged{/if}{/if}
+					{#if phase === 'analyzing'}Re-sorting your library…{:else}Enriching {done}/{total} · {lyricsFound}
+						lyrics{#if tagsFound}, {tagsFound} tagged{/if}{/if}
 				</span>
 			</div>
 		{:else if enrichable > 0}
 			<Button onclick={enrich}>Enrich {enrichable} {enrichable === 1 ? 'song' : 'songs'}</Button>
 			<span class="sub">You can leave and come back — it resumes where it left off.</span>
 		{:else}
-			<span class="sub">Everything’s enriched. New songs will be picked up after the next sync.</span>
+			<span class="sub">
+				Everything’s enriched. New songs will be picked up after the next sync.
+			</span>
 		{/if}
 		{#if errored}<p class="err">{errored}</p>{/if}
 	</div>

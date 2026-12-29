@@ -73,9 +73,9 @@ describe('signal providers', () => {
 	it('behavior nudges energetic for high-play/low-skip, silent with little history', () => {
 		const loved = behaviorSignal.evaluate(ctx({ track: track({ playCount: 30, skipCount: 1 }) }));
 		expect(loved.some((e) => e.dimension === 'energetic')).toBe(true);
-		expect(behaviorSignal.evaluate(ctx({ track: track({ playCount: 1, skipCount: 0 }) }))).toHaveLength(
-			0
-		);
+		expect(
+			behaviorSignal.evaluate(ctx({ track: track({ playCount: 1, skipCount: 0 }) }))
+		).toHaveLength(0);
 	});
 });
 

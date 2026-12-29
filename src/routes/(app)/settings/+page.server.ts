@@ -12,7 +12,15 @@ import type { ProviderType } from '../../../lib/server/db/schema';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) {
-		return { seeded: false, trackCount: 0, connections: [], sources: [], ai: null, hasLastfmKey: false, enrichable: 0 };
+		return {
+			seeded: false,
+			trackCount: 0,
+			connections: [],
+			sources: [],
+			ai: null,
+			hasLastfmKey: false,
+			enrichable: 0
+		};
 	}
 	const repos = getRepositories();
 	const userId = locals.user.id;
@@ -133,7 +141,8 @@ export const actions: Actions = {
 		const model = str(await request.formData(), 'model');
 		const repos = getRepositories();
 		const cfg = getAiConfig(repos, locals.user.id);
-		if (!model || !cfg.baseUrl || !cfg.apiKey) return fail(400, { keyError: 'Verify a key first.' });
+		if (!model || !cfg.baseUrl || !cfg.apiKey)
+			return fail(400, { keyError: 'Verify a key first.' });
 		setAiConfig(repos, locals.user.id, { ...cfg, mode: 'cloud', cloudModel: model });
 		return { ok: true };
 	},

@@ -72,7 +72,10 @@ function baseName(name: string): string {
  * everything else is "usable, unverified". Name heuristics + Ollama's reported
  * capabilities together, so we never need to spend a test inference.
  */
-export function classifyModel(name: string, capabilities: string[] = []): {
+export function classifyModel(
+	name: string,
+	capabilities: string[] = []
+): {
 	status: ModelStatus;
 	reason?: string;
 } {

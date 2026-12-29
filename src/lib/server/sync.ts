@@ -50,7 +50,9 @@ export async function syncProvider(
 	userId: string,
 	provider: MusicProvider
 ): Promise<SyncResult> {
-	const existing = repos.connections.listByUser(userId).find((c) => c.providerType === provider.type);
+	const existing = repos.connections
+		.listByUser(userId)
+		.find((c) => c.providerType === provider.type);
 	const connection =
 		existing ??
 		repos.connections.create(userId, {

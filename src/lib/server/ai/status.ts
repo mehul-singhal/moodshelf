@@ -36,7 +36,11 @@ export async function getAiOverview(repos: Repositories, userId: string): Promis
 
 	const recommended = await getRecommendedModels();
 	const activeLabel =
-		full.mode === 'local' ? (full.ollamaModel ?? null) : full.mode === 'cloud' ? (full.cloudModel ?? null) : null;
+		full.mode === 'local'
+			? (full.ollamaModel ?? null)
+			: full.mode === 'cloud'
+				? (full.cloudModel ?? null)
+				: null;
 
 	const { apiKey, ...safeConfig } = full;
 	return {

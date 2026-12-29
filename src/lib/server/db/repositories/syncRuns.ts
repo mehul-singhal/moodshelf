@@ -54,7 +54,9 @@ export function createSyncRunsRepository(db: DB): SyncRunsRepository {
 	const finishStmt = db.prepare(
 		'UPDATE sync_runs SET status = ?, stats_json = ?, finished_at = ? WHERE id = ?'
 	);
-	const byUser = db.prepare('SELECT * FROM sync_runs WHERE user_id = ? ORDER BY started_at DESC LIMIT ?');
+	const byUser = db.prepare(
+		'SELECT * FROM sync_runs WHERE user_id = ? ORDER BY started_at DESC LIMIT ?'
+	);
 
 	return {
 		start(userId, connectionId) {

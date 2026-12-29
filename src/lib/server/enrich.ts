@@ -75,10 +75,7 @@ export async function* enrichLibrary(
 					}
 				}
 				// Tags (skip if already present).
-				if (
-					withTags &&
-					!repos.signals.listByTrack(track.id).some((s) => s.kind === 'crowd_tags')
-				) {
+				if (withTags && !repos.signals.listByTrack(track.id).some((s) => s.kind === 'crowd_tags')) {
 					const tags = await fetchLastfmTags({
 						artist: track.artist,
 						title: track.title,
@@ -101,11 +98,7 @@ export async function* enrichLibrary(
 }
 
 /** How many tracks still need enrichment — for the "Enrich N songs" button. */
-export function enrichableCount(
-	repos: Repositories,
-	userId: string,
-	withTags: boolean
-): number {
+export function enrichableCount(repos: Repositories, userId: string, withTags: boolean): number {
 	return repos.tracks.listByUser(userId).filter((t) => {
 		const needLyrics = !repos.lyrics.get(t.identityHash);
 		const needTags =

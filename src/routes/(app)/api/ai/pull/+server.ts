@@ -23,7 +23,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				controller.enqueue(encoder.encode(JSON.stringify({ status: 'done', percent: 100 }) + '\n'));
 			} catch (e) {
 				const message = e instanceof Error ? e.message : 'pull failed';
-				controller.enqueue(encoder.encode(JSON.stringify({ status: 'error', error: message }) + '\n'));
+				controller.enqueue(
+					encoder.encode(JSON.stringify({ status: 'error', error: message }) + '\n')
+				);
 			} finally {
 				controller.close();
 			}

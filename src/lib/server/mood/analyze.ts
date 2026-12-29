@@ -106,10 +106,25 @@ export async function analyzeLibrary(
 
 	const { moodCats, moodCatIds, rulesByCategory } = buildAnalyzeMaps(repos, userId);
 
-	const stats: AnalyzeStats = { scored: 0, sorted: 0, needsReview: 0, unsorted: 0, ruleAssignments: 0 };
+	const stats: AnalyzeStats = {
+		scored: 0,
+		sorted: 0,
+		needsReview: 0,
+		unsorted: 0,
+		ruleAssignments: 0
+	};
 
 	for (const track of repos.tracks.listByUser(userId)) {
-		await analyzeOneTrack(repos, userId, track, moodCats, moodCatIds, rulesByCategory, model, stats);
+		await analyzeOneTrack(
+			repos,
+			userId,
+			track,
+			moodCats,
+			moodCatIds,
+			rulesByCategory,
+			model,
+			stats
+		);
 	}
 
 	return stats;
@@ -222,10 +237,25 @@ export async function analyzeNewTracks(
 	const scored = new Set(repos.moodScores.listByUser(userId).map((s) => s.trackId));
 	const { moodCats, moodCatIds, rulesByCategory } = buildAnalyzeMaps(repos, userId);
 
-	const stats: AnalyzeStats = { scored: 0, sorted: 0, needsReview: 0, unsorted: 0, ruleAssignments: 0 };
+	const stats: AnalyzeStats = {
+		scored: 0,
+		sorted: 0,
+		needsReview: 0,
+		unsorted: 0,
+		ruleAssignments: 0
+	};
 	for (const track of repos.tracks.listByUser(userId)) {
 		if (scored.has(track.id)) continue;
-		await analyzeOneTrack(repos, userId, track, moodCats, moodCatIds, rulesByCategory, model, stats);
+		await analyzeOneTrack(
+			repos,
+			userId,
+			track,
+			moodCats,
+			moodCatIds,
+			rulesByCategory,
+			model,
+			stats
+		);
 	}
 	return stats;
 }

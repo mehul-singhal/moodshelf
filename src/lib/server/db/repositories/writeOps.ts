@@ -41,7 +41,9 @@ export function createWriteOpsRepository(db: DB): WriteOpsRepository {
 		`INSERT INTO write_ops (id, user_id, run_id, connection_id, op_type, target, payload_hash, status, error, created_at)
 		 VALUES (@id, @userId, @runId, @connectionId, @opType, @target, @payloadHash, @status, @error, @createdAt)`
 	);
-	const byUser = db.prepare('SELECT * FROM write_ops WHERE user_id = ? ORDER BY created_at DESC LIMIT ?');
+	const byUser = db.prepare(
+		'SELECT * FROM write_ops WHERE user_id = ? ORDER BY created_at DESC LIMIT ?'
+	);
 	const byId = db.prepare('SELECT * FROM write_ops WHERE id = ?');
 
 	return {

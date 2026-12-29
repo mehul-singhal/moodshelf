@@ -40,7 +40,7 @@ const GENRE_MOODS: Record<string, Partial<Record<MoodDimension, number>>> = {
 	ballad: { sad: 0.7, romantic: 0.3 },
 	blues: { sad: 0.8 },
 	emo: { sad: 0.8 },
-	'ghazal': { sad: 0.5, romantic: 0.5 },
+	ghazal: { sad: 0.5, romantic: 0.5 },
 
 	// Romantic
 	'r&b': { romantic: 0.9 },
@@ -64,7 +64,7 @@ const GENRE_MOODS: Record<string, Partial<Record<MoodDimension, number>>> = {
 	rock: { energetic: 0.8, happy: 0.2 },
 	metal: { energetic: 1 },
 	punk: { energetic: 1 },
-	'reggaeton': { energetic: 0.6, happy: 0.4 },
+	reggaeton: { energetic: 0.6, happy: 0.4 },
 	latin: { energetic: 0.5, happy: 0.5 },
 	dance: { energetic: 0.7, happy: 0.3 },
 
@@ -102,7 +102,8 @@ function moodsForGenre(raw: string): Partial<Record<MoodDimension, number>> | nu
 	// Re-normalize the merged weights so total mass stays ~1 (keeps confidence calibrated).
 	const total = Object.values(merged).reduce((s, w) => s + (w ?? 0), 0);
 	if (total > 0) {
-		for (const dim of Object.keys(merged) as MoodDimension[]) merged[dim] = (merged[dim] ?? 0) / total;
+		for (const dim of Object.keys(merged) as MoodDimension[])
+			merged[dim] = (merged[dim] ?? 0) / total;
 	}
 	return merged;
 }

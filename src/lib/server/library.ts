@@ -112,7 +112,8 @@ export function getCategories(repos: Repositories, userId: string): CategoryGrou
 	const assignments = repos.assignments.listByUser(userId);
 	const confirmedByCat = new Map<string, number>();
 	for (const a of assignments) {
-		if (a.status === 'confirmed') confirmedByCat.set(a.categoryId, (confirmedByCat.get(a.categoryId) ?? 0) + 1);
+		if (a.status === 'confirmed')
+			confirmedByCat.set(a.categoryId, (confirmedByCat.get(a.categoryId) ?? 0) + 1);
 	}
 	const cats = repos.categories.listByUser(userId);
 	const groups = repos.categories.listGroups(userId);
@@ -172,14 +173,15 @@ export function getReview(repos: Repositories, userId: string, limit = 60): Revi
 				score: s.score
 			}));
 
-		const suggestedMood = a && a.status === 'suggested' ? dimById.get(a.categoryId) ?? null : null;
+		const suggestedMood =
+			a && a.status === 'suggested' ? (dimById.get(a.categoryId) ?? null) : null;
 		items.push({
 			trackId: t.id,
 			title: t.title,
 			artist: t.artist,
 			rationale: scores[0]?.rationale ?? 'No signals yet — pick a mood.',
 			suggestedMood,
-			suggestedConfidence: suggestedMood ? a?.confidence ?? null : null,
+			suggestedConfidence: suggestedMood ? (a?.confidence ?? null) : null,
 			options
 		});
 		if (items.length >= limit) break;
@@ -261,7 +263,12 @@ export function createCustomCategory(
 	input: { name: string; mood: MoodDimension; language?: string | null }
 ): string {
 	let group = repos.categories.listGroups(userId).find((g) => g.kind === 'custom');
-	if (!group) group = repos.categories.createGroup(userId, { name: 'My shelves', kind: 'custom', position: 1 });
+	if (!group)
+		group = repos.categories.createGroup(userId, {
+			name: 'My shelves',
+			kind: 'custom',
+			position: 1
+		});
 
 	const cat = repos.categories.create(userId, {
 		groupId: group.id,
@@ -269,7 +276,12 @@ export function createCustomCategory(
 		kind: 'custom',
 		color: MOOD_BY_KEY[input.mood].color
 	});
-	repos.rules.create(userId, { categoryId: cat.id, field: 'mood', operator: 'equals', value: input.mood });
+	repos.rules.create(userId, {
+		categoryId: cat.id,
+		field: 'mood',
+		operator: 'equals',
+		value: input.mood
+	});
 	if (input.language && input.language.trim()) {
 		repos.rules.create(userId, {
 			categoryId: cat.id,

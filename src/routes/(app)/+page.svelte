@@ -7,6 +7,16 @@
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
+
+	// Disable submit + show activity while an action runs (prevents double-analyze).
+	let busy = $state(false);
+	const withBusy = () => {
+		busy = true;
+		return async ({ update }: { update: () => Promise<void> }) => {
+			await update();
+			busy = false;
+		};
+	};
 </script>
 
 <svelte:head><title>Library · Moodshelf</title></svelte:head>
@@ -20,24 +30,25 @@
 
 {#if !data.seeded}
 	<EmptyState title="No music yet" icon={['m16 6 4 14', 'M12 6v14', 'M8 8v12', 'M4 4v16']}>
-		Load the 200-song demo library with <code>npm run seed:demo</code>, then refresh — no
-		accounts or network needed.
+		Load the 200-song demo library with <code>npm run seed:demo</code>, then refresh — no accounts
+		or network needed.
 	</EmptyState>
 {:else if !data.analyzed}
 	<EmptyState title="Ready to sort by mood" icon={['M12 3v18', 'M3 12h18']}>
-		{data.trackCount} songs are loaded. Analyze them to sort by how they feel — it runs locally, no
-		AI required.
+		{data.trackCount} songs are loaded. Analyze them to sort by how they feel — it runs locally, no AI
+		required.
 		{#snippet action()}
 			<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
-			<form method="POST" action="?/analyze" use:enhance>
-				<Button type="submit">Analyze library</Button>
+			<form method="POST" action="?/analyze" use:enhance={withBusy}>
+				<Button type="submit" disabled={busy}>{busy ? 'Analyzing…' : 'Analyze library'}</Button>
 			</form>
 		{/snippet}
 	</EmptyState>
 {:else}
+	{#if form?.analyzeError}<p class="analyze-error">{form.analyzeError}</p>{/if}
 	{#if form?.needsConfirm}
 		<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
-		<form class="confirm" method="POST" action="?/analyze" use:enhance>
+		<form class="confirm" method="POST" action="?/analyze" use:enhance={withBusy}>
 			<p>
 				Analyzing with <strong>{form.modelLabel}</strong> will send about
 				<strong>{form.estimate.songs}</strong> songs’ lyrics to your cloud model (~{Math.round(
@@ -45,7 +56,7 @@
 				)}k tokens). This uses your API key and costs money at your model’s rate.
 			</p>
 			<input type="hidden" name="confirm" value="true" />
-			<Button type="submit">Analyze anyway</Button>
+			<Button type="submit" disabled={busy}>{busy ? 'Analyzing…' : 'Analyze anyway'}</Button>
 		</form>
 	{/if}
 	{#if data.reviewCount > 0 || data.unsortedCount > 0}
@@ -65,6 +76,14 @@
 <style>
 	.head {
 		margin-bottom: var(--space-8);
+	}
+	.analyze-error {
+		background: color-mix(in srgb, var(--mood-sad) 20%, var(--bg));
+		color: var(--ink);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius-md);
+		font-size: var(--text-sm);
+		margin: 0 0 var(--space-4);
 	}
 	h1 {
 		font-size: var(--text-2xl);
@@ -114,4 +133,3 @@
 		color: var(--accent-ink);
 	}
 </style>
-

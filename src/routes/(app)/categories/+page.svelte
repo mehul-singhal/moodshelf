@@ -25,9 +25,9 @@
 
 {#if !data.seeded}
 	<EmptyState title="Analyze your library first" icon={['M12 3v18', 'M3 12h18']}>
-		Categories fill up once the mood engine has run. Head to the <a href={resolve('/(app)')}
-			>Library</a
-		> and analyze your songs, then come back.
+		Categories fill up once the mood engine has run. Head to the <a href={resolve('/(app)')}>
+			Library
+		</a> and analyze your songs, then come back.
 	</EmptyState>
 {:else}
 	{#if showForm}

@@ -34,11 +34,16 @@
 <section class="card">
 	<div class="card-head">
 		<h2>Sources</h2>
-		<p>Where your songs come from. Reading a library is safe; writing playlists back always waits for your confirmation.</p>
+		<p>
+			Where your songs come from. Reading a library is safe; writing playlists back always waits for
+			your confirmation.
+		</p>
 	</div>
 
 	{#if form?.synced}
-		<p class="synced">Synced — {form.added} new {form.added === 1 ? 'song' : 'songs'} added of {form.total} in the library.</p>
+		<p class="synced">
+			Synced — {form.added} new {form.added === 1 ? 'song' : 'songs'} added of {form.total} in the library.
+		</p>
 	{:else if form?.syncError}
 		<p class="sync-error">{form.syncError}</p>
 	{/if}
@@ -72,14 +77,18 @@
 					<input type="hidden" name="type" value={s.type} />
 					<span class="meta">
 						<span class="sname">{s.displayName}</span>
-						{#if s.localOnly}<span class="sub">Runs locally on this machine — nothing leaves it.</span>{/if}
+						{#if s.localOnly}<span class="sub">
+								Runs locally on this machine — nothing leaves it.
+							</span>{/if}
 					</span>
 					<Button type="submit">Connect & sync</Button>
 				</form>
 			{/each}
 		</div>
 	{:else if data.connections.length === 0}
-		<p class="muted">No sources available here. Run <code>npm run seed:demo</code> to load the demo library.</p>
+		<p class="muted">
+			No sources available here. Run <code>npm run seed:demo</code> to load the demo library.
+		</p>
 	{/if}
 </section>
 

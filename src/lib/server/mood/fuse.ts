@@ -25,10 +25,7 @@ function contributingFrom(evidence: MoodEvidence[]): { source: SignalKind; detai
 		.map((e) => ({ source: e.source, detail: e.detail }));
 }
 
-function buildRationale(
-	top: MoodDimension | null,
-	contributing: { detail: string }[]
-): string {
+function buildRationale(top: MoodDimension | null, contributing: { detail: string }[]): string {
 	if (!top || contributing.length === 0) {
 		return 'No signals yet — give it a listen or pick a mood yourself.';
 	}

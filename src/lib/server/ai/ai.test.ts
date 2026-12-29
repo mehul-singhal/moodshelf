@@ -11,11 +11,26 @@ import type { Track } from '../db/schema';
 
 function track(p: Partial<Track> = {}): Track {
 	return {
-		id: 't1', userId: 'u1', connectionId: 'c1', providerTrackId: 'p1',
-		title: 'Song', artist: 'Artist', album: null, genre: null, year: null,
-		durationSec: 200, language: null, cloudStatus: null, identityHash: 'h',
-		playCount: 0, skipCount: 0, lastPlayedAt: null, dateAdded: null,
-		firstSeenAt: 0, createdAt: 0, ...p
+		id: 't1',
+		userId: 'u1',
+		connectionId: 'c1',
+		providerTrackId: 'p1',
+		title: 'Song',
+		artist: 'Artist',
+		album: null,
+		genre: null,
+		year: null,
+		durationSec: 200,
+		language: null,
+		cloudStatus: null,
+		identityHash: 'h',
+		playCount: 0,
+		skipCount: 0,
+		lastPlayedAt: null,
+		dateAdded: null,
+		firstSeenAt: 0,
+		createdAt: 0,
+		...p
 	};
 }
 function ctx(p: Partial<MoodSignalContext> = {}): MoodSignalContext {
@@ -31,7 +46,8 @@ describe('prompt parsing', () => {
 	});
 
 	it('extracts JSON from a messy fenced reply, clamps and drops zeros', () => {
-		const reply = 'Sure!\n```json\n{"scores":{"sad":0.9,"chill":0.2,"happy":0,"energetic":1.5},"reason":"melancholy"}\n```';
+		const reply =
+			'Sure!\n```json\n{"scores":{"sad":0.9,"chill":0.2,"happy":0,"energetic":1.5},"reason":"melancholy"}\n```';
 		const r = parseMoodResponse(reply);
 		expect(r.scores.sad).toBe(0.9);
 		expect(r.scores.chill).toBe(0.2);
@@ -61,8 +77,12 @@ describe('model classification', () => {
 
 describe('aiMoodEvidence', () => {
 	const fakeModel: AiModel = {
-		id: 'fake', label: 'Fake', kind: 'ollama', paid: false,
-		analyzeLyrics: () => Promise.resolve({ scores: { sad: 0.8, chill: 0.3 }, reason: 'rainy and slow' })
+		id: 'fake',
+		label: 'Fake',
+		kind: 'ollama',
+		paid: false,
+		analyzeLyrics: () =>
+			Promise.resolve({ scores: { sad: 0.8, chill: 0.3 }, reason: 'rainy and slow' })
 	};
 
 	it('converts AI scores to weighted evidence tagged as ai', async () => {
@@ -74,11 +94,16 @@ describe('aiMoodEvidence', () => {
 
 	it('returns nothing for instrumentals or when lyrics are missing', async () => {
 		expect(await aiMoodEvidence(fakeModel, ctx({ lyrics: null }))).toHaveLength(0);
-		expect(await aiMoodEvidence(fakeModel, ctx({ lyrics: 'x', instrumental: true }))).toHaveLength(0);
+		expect(await aiMoodEvidence(fakeModel, ctx({ lyrics: 'x', instrumental: true }))).toHaveLength(
+			0
+		);
 	});
 
 	it('degrades to no evidence if the model throws (never breaks analysis)', async () => {
-		const broken: AiModel = { ...fakeModel, analyzeLyrics: () => Promise.reject(new Error('down')) };
+		const broken: AiModel = {
+			...fakeModel,
+			analyzeLyrics: () => Promise.reject(new Error('down'))
+		};
 		expect(await aiMoodEvidence(broken, ctx({ lyrics: 'x' }))).toHaveLength(0);
 	});
 });
@@ -106,7 +131,10 @@ describe('AI config', () => {
 	it('builds a paid cloud model when fully configured', () => {
 		setup();
 		setAiConfig(repos, userId, {
-			mode: 'cloud', baseUrl: 'https://api.openai.com/v1', apiKey: 'sk-x', cloudModel: 'gpt-4o-mini'
+			mode: 'cloud',
+			baseUrl: 'https://api.openai.com/v1',
+			apiKey: 'sk-x',
+			cloudModel: 'gpt-4o-mini'
 		});
 		const model = getActiveModel(repos, userId);
 		expect(model?.kind).toBe('openai-compatible');

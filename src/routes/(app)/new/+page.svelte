@@ -13,7 +13,9 @@
 <header class="head">
 	<div>
 		<h1>New songs</h1>
-		<p>Songs added since your last sync land here first — nothing is auto-filed until you sort them.</p>
+		<p>
+			Songs added since your last sync land here first — nothing is auto-filed until you sort them.
+		</p>
 	</div>
 	<div class="actions">
 		<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
@@ -23,7 +25,10 @@
 		{#if data.inbox.length > 0}
 			<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
 			<form method="POST" action="?/sort" use:enhance>
-				<Button type="submit">Sort {data.inbox.length} {data.inbox.length === 1 ? 'song' : 'songs'}</Button>
+				<Button type="submit">
+					Sort {data.inbox.length}
+					{data.inbox.length === 1 ? 'song' : 'songs'}
+				</Button>
 			</form>
 		{/if}
 	</div>
@@ -33,7 +38,8 @@
 	<p class="toast">Added {form.injected} new songs to the inbox. Sort them when you’re ready.</p>
 {:else if form?.sorted}
 	<p class="toast">
-		Sorted {form.sorted} {form.sorted === 1 ? 'song' : 'songs'} — {form.confident} shelved, {form.review}
+		Sorted {form.sorted}
+		{form.sorted === 1 ? 'song' : 'songs'} — {form.confident} shelved, {form.review}
 		sent to <a href={resolve('/(app)/review')}>Review</a>.
 	</p>
 {/if}
@@ -57,7 +63,10 @@
 				<span class="dot" aria-hidden="true"></span>
 				<span class="meta">
 					<span class="title">{t.title}</span>
-					<span class="sub">{t.artist}{#if t.genre} · {t.genre}{/if}</span>
+					<span class="sub">
+						{t.artist}{#if t.genre}
+							· {t.genre}{/if}
+					</span>
 				</span>
 				<span class="badge">New</span>
 			</li>

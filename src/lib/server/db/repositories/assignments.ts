@@ -57,7 +57,9 @@ export function createAssignmentsRepository(db: DB): AssignmentsRepository {
 	const selectByCategory = db.prepare('SELECT * FROM assignments WHERE category_id = ?');
 	const updateStatus = db.prepare('UPDATE assignments SET status = ? WHERE id = ?');
 	const del = db.prepare('DELETE FROM assignments WHERE track_id = ? AND category_id = ?');
-	const delGenerated = db.prepare(`DELETE FROM assignments WHERE user_id = ? AND source != 'manual'`);
+	const delGenerated = db.prepare(
+		`DELETE FROM assignments WHERE user_id = ? AND source != 'manual'`
+	);
 
 	return {
 		upsert(userId, input) {

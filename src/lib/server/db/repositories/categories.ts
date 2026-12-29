@@ -58,7 +58,10 @@ function toGroup(row: GroupRow): CategoryGroup {
 export interface CategoriesRepository {
 	/** Create the "Moods" group + the six mood categories if they don't exist yet. Idempotent. */
 	ensureDefaults(userId: string): void;
-	createGroup(userId: string, input: { name: string; kind?: string; position?: number }): CategoryGroup;
+	createGroup(
+		userId: string,
+		input: { name: string; kind?: string; position?: number }
+	): CategoryGroup;
 	create(userId: string, input: NewCategory): Category;
 	listByUser(userId: string): Category[];
 	listGroups(userId: string): CategoryGroup[];
@@ -76,7 +79,9 @@ export function createCategoriesRepository(db: DB): CategoriesRepository {
 		`INSERT INTO categories (id, user_id, group_id, name, emoji, color, description, hidden, kind, mood_key, position, created_at)
 		 VALUES (@id, @userId, @groupId, @name, @emoji, @color, @description, 0, @kind, @moodKey, @position, @createdAt)`
 	);
-	const selectCats = db.prepare('SELECT * FROM categories WHERE user_id = ? ORDER BY position, name');
+	const selectCats = db.prepare(
+		'SELECT * FROM categories WHERE user_id = ? ORDER BY position, name'
+	);
 	const selectGroups = db.prepare(
 		'SELECT * FROM category_groups WHERE user_id = ? ORDER BY position, name'
 	);
@@ -126,7 +131,14 @@ export function createCategoriesRepository(db: DB): CategoriesRepository {
 			const now = Date.now();
 			const groupId = randomUUID();
 			const seed = db.transaction(() => {
-				insertGroup.run({ id: groupId, userId, name: 'Moods', kind: 'mood', position: 0, createdAt: now });
+				insertGroup.run({
+					id: groupId,
+					userId,
+					name: 'Moods',
+					kind: 'mood',
+					position: 0,
+					createdAt: now
+				});
 				MOODS.forEach((m, i) => {
 					insertCategory.run({
 						id: randomUUID(),

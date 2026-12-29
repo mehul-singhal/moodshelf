@@ -26,7 +26,8 @@ const ARRIVALS: Arrival[] = [
 		durationSec: 201,
 		language: 'english',
 		tags: ['feel-good', 'upbeat', 'party'],
-		lyrics: 'Hands in the air as the sky turns gold\nWe are young tonight and the night is ours to hold'
+		lyrics:
+			'Hands in the air as the sky turns gold\nWe are young tonight and the night is ours to hold'
 	},
 	{
 		title: 'Paper Boats',
@@ -37,7 +38,8 @@ const ARRIVALS: Arrival[] = [
 		durationSec: 247,
 		language: 'hindi',
 		tags: ['melancholy', 'rainy', 'heartbreak'],
-		lyrics: 'I set our promises adrift on the grey canal\nThe rain forgets your name before it reaches the ground'
+		lyrics:
+			'I set our promises adrift on the grey canal\nThe rain forgets your name before it reaches the ground'
 	},
 	{
 		title: 'Slow Sunday',
@@ -59,7 +61,8 @@ const ARRIVALS: Arrival[] = [
 		durationSec: 232,
 		language: 'hindi',
 		tags: ['romantic', 'love', 'slow-dance'],
-		lyrics: 'Every language I learned just to say your name\nYour hand in mine and the city disappears'
+		lyrics:
+			'Every language I learned just to say your name\nYour hand in mine and the city disappears'
 	}
 ];
 

@@ -7,6 +7,15 @@
 
 	let { data, form }: { data: PageData; form?: Record<string, number | undefined> } = $props();
 
+	let busy = $state(false);
+	const withBusy = () => {
+		busy = true;
+		return async ({ update }: { update: () => Promise<void> }) => {
+			await update();
+			busy = false;
+		};
+	};
+
 	const syncable = $derived(data.plans.filter((p) => p.pendingCount > 0 && !p.belowMinSize));
 	const pendingTotal = $derived(syncable.reduce((n, p) => n + p.pendingCount, 0));
 
@@ -22,20 +31,33 @@
 <header class="head">
 	<div>
 		<h1>Playlists</h1>
-		<p>One playlist per shelf. Review what will change, then sync once — nothing is written until you do.</p>
+		<p>
+			One playlist per shelf. Review what will change, then sync once — nothing is written until you
+			do.
+		</p>
 	</div>
 	{#if data.seeded && (syncable.length > 0 || data.macTarget)}
 		<div class="actions">
 			{#if syncable.length > 0}
 				<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
-				<form method="POST" action="?/sync" use:enhance>
-					<Button type="submit">Sync {syncable.length} {syncable.length === 1 ? 'playlist' : 'playlists'} · {pendingTotal} {pendingTotal === 1 ? 'change' : 'changes'}</Button>
+				<form method="POST" action="?/sync" use:enhance={withBusy}>
+					<Button type="submit" disabled={busy}>
+						Sync {syncable.length}
+						{syncable.length === 1 ? 'playlist' : 'playlists'} · {pendingTotal}
+						{pendingTotal === 1 ? 'change' : 'changes'}
+					</Button>
 				</form>
 			{/if}
 			{#if data.macTarget}
 				<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
-				<form method="POST" action="?/pushMac" use:enhance>
-					<Button variant={syncable.length > 0 ? 'subtle' : 'primary'} type="submit">Push to Apple Music</Button>
+				<form method="POST" action="?/pushMac" use:enhance={withBusy}>
+					<Button
+						variant={syncable.length > 0 ? 'subtle' : 'primary'}
+						type="submit"
+						disabled={busy}
+					>
+						{busy ? 'Pushing…' : 'Push to Apple Music'}
+					</Button>
 				</form>
 			{/if}
 		</div>
@@ -45,15 +67,24 @@
 {#if form}
 	<p class="toast">
 		{#if form.pushed !== undefined}
-			Pushed {form.pushed} {form.pushed === 1 ? 'playlist' : 'playlists'} to Apple Music — {form.pushedTracks} tracks{form.pushSkipped ? `, ${form.pushSkipped} skipped` : ''}.
+			Pushed {form.pushed}
+			{form.pushed === 1 ? 'playlist' : 'playlists'} to Apple Music — {form.pushedTracks} tracks{form.pushSkipped
+				? `, ${form.pushSkipped} skipped`
+				: ''}.
 		{:else}
-			Synced {form.synced} {form.synced === 1 ? 'playlist' : 'playlists'} — +{form.added} added, −{form.removed} removed{form.skipped ? `, ${form.skipped} skipped (too small)` : ''}.
+			Synced {form.synced}
+			{form.synced === 1 ? 'playlist' : 'playlists'} — +{form.added} added, −{form.removed} removed{form.skipped
+				? `, ${form.skipped} skipped (too small)`
+				: ''}.
 		{/if}
 	</p>
 {/if}
 
 {#if !data.seeded}
-	<EmptyState title="Analyze your library first" icon={['M9 18V5l12-2v13', 'M9 18a3 3 0 1 1-3-3', 'M21 16a3 3 0 1 1-3-3']}>
+	<EmptyState
+		title="Analyze your library first"
+		icon={['M9 18V5l12-2v13', 'M9 18a3 3 0 1 1-3-3', 'M21 16a3 3 0 1 1-3-3']}
+	>
 		Playlists are built from your mood shelves. Head to the <a href={resolve('/(app)')}>Library</a> and
 		analyze your songs, then come back.
 	</EmptyState>
@@ -79,7 +110,13 @@
 						{#if p.unchangedCount}<span class="muted">{p.unchangedCount} unchanged</span>{/if}
 					{/if}
 					{#if p.desired.length > 0}
-						<a class="export" href={resolve('/(app)/api/playlists/[id]/export', { id: p.playlistId })} download>Export .m3u</a>
+						<a
+							class="export"
+							href={resolve('/(app)/api/playlists/[id]/export', { id: p.playlistId })}
+							download
+						>
+							Export .m3u
+						</a>
 					{/if}
 				</div>
 
@@ -88,10 +125,16 @@
 						<summary>Preview changes</summary>
 						<ul>
 							{#each p.toAdd as t (t.id)}
-								<li><span class="pm add">+</span> {t.title} <span class="muted">— {t.artist}</span></li>
+								<li>
+									<span class="pm add">+</span>
+									{t.title} <span class="muted">— {t.artist}</span>
+								</li>
 							{/each}
 							{#each p.toRemove as t (t.id)}
-								<li><span class="pm rem">−</span> {t.title} <span class="muted">— {t.artist}</span></li>
+								<li>
+									<span class="pm rem">−</span>
+									{t.title} <span class="muted">— {t.artist}</span>
+								</li>
 							{/each}
 						</ul>
 					</details>

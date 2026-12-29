@@ -22,7 +22,12 @@ export const actions: Actions = {
 	sync: ({ locals }) => {
 		if (!locals.user) return fail(401);
 		const result = applyPlaylists(getRepositories(), locals.user.id);
-		return { synced: result.synced, added: result.added, removed: result.removed, skipped: result.skipped };
+		return {
+			synced: result.synced,
+			added: result.added,
+			removed: result.removed,
+			skipped: result.skipped
+		};
 	},
 
 	/** Push the mood playlists into Music.app (macOS only), behind explicit confirmation. */

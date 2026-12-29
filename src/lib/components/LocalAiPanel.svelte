@@ -49,7 +49,10 @@
 				for (const line of lines) {
 					if (!line.trim()) continue;
 					const obj = JSON.parse(line) as { percent?: number; status: string };
-					pulls = { ...pulls, [model]: { percent: obj.percent ?? pulls[model]?.percent ?? 0, status: obj.status } };
+					pulls = {
+						...pulls,
+						[model]: { percent: obj.percent ?? pulls[model]?.percent ?? 0, status: obj.status }
+					};
 				}
 			}
 		} catch {
@@ -90,7 +93,9 @@
 		<!-- Guided install -->
 		<div class="block">
 			<h3>Install Ollama to run a local model</h3>
-			<p class="muted">Ollama runs the model on your computer, for free. Install it, then re-check.</p>
+			<p class="muted">
+				Ollama runs the model on your computer, for free. Install it, then re-check.
+			</p>
 			<pre>{installCmd[ai.platform] ?? installCmd.linux}</pre>
 			<Button variant="subtle" onclick={() => invalidateAll()}>Check again</Button>
 		</div>
@@ -129,13 +134,18 @@
 		{#if toInstall.length > 0}
 			<div class="block">
 				<h3>Download a model</h3>
-					<p class="muted choose-hint">Bigger models read mood more accurately but need more disk space and RAM. If unsure, pick the default — it's the best balance for most machines.</p>
+				<p class="muted choose-hint">
+					Bigger models read mood more accurately but need more disk space and RAM. If unsure, pick
+					the default — it's the best balance for most machines.
+				</p>
 				<ul class="models">
 					{#each toInstall as r (r.name)}
 						<li>
 							<span class="mname">{r.label}</span>
-														<span class="why">{r.why}</span>
-								<span class={['badge', 'tier', r.default && 'is-default']}>{r.default ? 'Default' : r.tier}</span>
+							<span class="why">{r.why}</span>
+							<span class={['badge', 'tier', r.default && 'is-default']}>
+								{r.default ? 'Default' : r.tier}
+							</span>
 							<span class="size">{r.sizeGb} GB · needs ~{r.ramGb} GB RAM</span>
 							{#if pulls[r.name]}
 								<span class="progress">
@@ -159,8 +169,8 @@
 		</button>
 		{#if showPremium}
 			<p class="muted">
-				Bring your own API key for a paid model (OpenAI, or OpenRouter for Claude/GPT/Gemini).
-				Your key stays on this machine and is sent only to that provider. It costs you per use.
+				Bring your own API key for a paid model (OpenAI, or OpenRouter for Claude/GPT/Gemini). Your
+				key stays on this machine and is sent only to that provider. It costs you per use.
 			</p>
 
 			{#if ai.hasApiKey}
@@ -171,7 +181,11 @@
 			<form method="POST" action="?/verifyKey" class="keyform" use:enhance>
 				<label>
 					<span>Base URL</span>
-					<input name="baseUrl" placeholder="https://openrouter.ai/api/v1" value={ai.config.baseUrl ?? ''} />
+					<input
+						name="baseUrl"
+						placeholder="https://openrouter.ai/api/v1"
+						value={ai.config.baseUrl ?? ''}
+					/>
 				</label>
 				<label>
 					<span>API key</span>

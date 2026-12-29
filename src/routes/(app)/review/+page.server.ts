@@ -19,7 +19,11 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const trackId = form.get('trackId');
 		const mood = form.get('mood');
-		if (typeof trackId !== 'string' || typeof mood !== 'string' || !MOOD_KEYS.has(mood as MoodDimension))
+		if (
+			typeof trackId !== 'string' ||
+			typeof mood !== 'string' ||
+			!MOOD_KEYS.has(mood as MoodDimension)
+		)
 			return fail(400);
 		setTrackMood(getRepositories(), locals.user.id, trackId, mood as MoodDimension);
 		return { ok: true };

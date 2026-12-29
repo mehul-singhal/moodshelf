@@ -58,13 +58,18 @@ describe('analyzeLibrary', () => {
 		const manual = after.find((a) => a.categoryId === happy.id);
 		expect(manual?.source).toBe('manual'); // survived
 		// and the engine did not also add a competing signal mood assignment
-		const moodAssignments = after.filter((a) => moodCats.get('happy') && [...moodCats.values()].some((c) => c.id === a.categoryId));
+		const moodAssignments = after.filter(
+			(a) => moodCats.get('happy') && [...moodCats.values()].some((c) => c.id === a.categoryId)
+		);
 		expect(moodAssignments).toHaveLength(1);
 	});
 
 	it('uses an AI model when given and records it on the scores', async () => {
 		const aiModel = {
-			id: 'fake:test', label: 'Fake', kind: 'ollama' as const, paid: false,
+			id: 'fake:test',
+			label: 'Fake',
+			kind: 'ollama' as const,
+			paid: false,
 			analyzeLyrics: () => Promise.resolve({ scores: { sad: 0.95 }, reason: 'forced sad' })
 		};
 		await analyzeLibrary(repos, userId, aiModel);
@@ -85,8 +90,18 @@ describe('analyzeLibrary', () => {
 			name: 'Romantic + Hindi',
 			kind: 'custom'
 		});
-		repos.rules.create(userId, { categoryId: cat.id, field: 'mood', operator: 'equals', value: 'romantic' });
-		repos.rules.create(userId, { categoryId: cat.id, field: 'language', operator: 'equals', value: 'hindi' });
+		repos.rules.create(userId, {
+			categoryId: cat.id,
+			field: 'mood',
+			operator: 'equals',
+			value: 'romantic'
+		});
+		repos.rules.create(userId, {
+			categoryId: cat.id,
+			field: 'language',
+			operator: 'equals',
+			value: 'hindi'
+		});
 
 		await analyzeLibrary(repos, userId);
 

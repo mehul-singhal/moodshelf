@@ -69,7 +69,7 @@ Open the URL it prints (usually **http://localhost:5173**). You'll land on the L
 Moodshelf reads your real **Apple Music / Music.app** library locally on a Mac:
 
 1. Start the app (`npm run dev`) and open **Settings → Sources**.
-2. Click **Connect & sync** next to *Apple Music (this Mac)*. The first time, macOS asks permission for Moodshelf's Node process to control Music — click **OK**. _(Nothing leaves your machine.)_
+2. Click **Connect & sync** next to _Apple Music (this Mac)_. The first time, macOS asks permission for Moodshelf's Node process to control Music — click **OK**. _(Nothing leaves your machine.)_
 3. **Settings → Enrich signals → Enrich songs** to fetch lyrics (and tags, if you add a Last.fm key). This makes the mood sort far more accurate.
 4. Go to **Library** and click **Analyze**. Your songs are sorted; anything uncertain waits in **Review**.
 5. Open **Playlists**, review the preview, and either **Export `.m3u`** or **Push to Apple Music** to create real playlists (named `Moodshelf – <mood>`, so your own playlists are never touched).
@@ -84,8 +84,8 @@ For a deeper, lyric-aware read:
 
 ## Configuration
 
-| Variable | Default | Purpose |
-|---|---|---|
+| Variable        | Default             | Purpose                                |
+| --------------- | ------------------- | -------------------------------------- |
 | `DATABASE_PATH` | `data/moodshelf.db` | Where the local SQLite database lives. |
 
 Your Last.fm key and AI settings are configured in the app (**Settings**) and stored locally in the database — never in code or in the repo.

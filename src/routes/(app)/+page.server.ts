@@ -7,7 +7,14 @@ import { fail } from '@sveltejs/kit';
 
 export const load: PageServerLoad = ({ locals }) => {
 	if (!locals.user) {
-		return { seeded: false, analyzed: false, trackCount: 0, shelves: [], reviewCount: 0, unsortedCount: 0 };
+		return {
+			seeded: false,
+			analyzed: false,
+			trackCount: 0,
+			shelves: [],
+			reviewCount: 0,
+			unsortedCount: 0
+		};
 	}
 	const lib = getLibrary(getRepositories(), locals.user.id);
 	return { seeded: lib.trackCount > 0, ...lib };
@@ -26,7 +33,13 @@ export const actions: Actions = {
 			return { needsConfirm: true, estimate: est, modelLabel: model.label };
 		}
 
-		await analyzeLibrary(repos, locals.user.id, model);
-		return { analyzed: true };
+		try {
+			await analyzeLibrary(repos, locals.user.id, model);
+			return { analyzed: true };
+		} catch (e) {
+			return fail(500, {
+				analyzeError: e instanceof Error ? e.message : 'Analysis failed. Please try again.'
+			});
+		}
 	}
 };

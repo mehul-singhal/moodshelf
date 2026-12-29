@@ -76,9 +76,9 @@ describe('applyPlaylists (safe writer)', () => {
 		});
 
 		const plans = planPlaylists(repos, userId);
-		expect(plans.find((p) => p.moodKey === 'chill')!.toRemove.some((t) => t.id === chillTrackId)).toBe(
-			true
-		);
+		expect(
+			plans.find((p) => p.moodKey === 'chill')!.toRemove.some((t) => t.id === chillTrackId)
+		).toBe(true);
 		expect(plans.find((p) => p.moodKey === 'happy')!.toAdd.some((t) => t.id === chillTrackId)).toBe(
 			true
 		);
@@ -87,7 +87,11 @@ describe('applyPlaylists (safe writer)', () => {
 	it('skips a playlist below the minimum size instead of writing it', () => {
 		// A brand-new custom category with a single confirmed track is below DEFAULT_MIN_SIZE.
 		const group = repos.categories.listGroups(userId)[0];
-		const tiny = repos.categories.create(userId, { groupId: group.id, name: 'Tiny', kind: 'custom' });
+		const tiny = repos.categories.create(userId, {
+			groupId: group.id,
+			name: 'Tiny',
+			kind: 'custom'
+		});
 		const t = repos.tracks.listByUser(userId)[0];
 		repos.assignments.upsert(userId, {
 			trackId: t.id,
@@ -115,6 +119,8 @@ describe('playlistToM3U', () => {
 		const m3u = playlistToM3U(repos, userId, plan.playlistId);
 		expect(m3u.startsWith('#EXTM3U')).toBe(true);
 		expect(m3u).toContain('#EXTINF:');
-		expect(m3u.split('\n').filter((l) => l.startsWith('#EXTINF:')).length).toBe(plan.desired.length);
+		expect(m3u.split('\n').filter((l) => l.startsWith('#EXTINF:')).length).toBe(
+			plan.desired.length
+		);
 	});
 });

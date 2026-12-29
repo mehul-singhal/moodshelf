@@ -69,7 +69,9 @@ export async function validateLastfmKey(apiKey: string): Promise<{ ok: boolean; 
 		format: 'json'
 	});
 	try {
-		const res = await fetch(`${BASE}?${params.toString()}`, { headers: { accept: 'application/json' } });
+		const res = await fetch(`${BASE}?${params.toString()}`, {
+			headers: { accept: 'application/json' }
+		});
 		const data = (await res.json()) as LastfmResponse & { message?: string };
 		if (data.error) return { ok: false, error: data.message ?? 'Invalid API key.' };
 		return { ok: true };

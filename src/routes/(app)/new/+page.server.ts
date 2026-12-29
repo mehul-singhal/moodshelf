@@ -17,10 +17,12 @@ export const actions: Actions = {
 	inject: ({ locals }) => {
 		if (!locals.user) return fail(401);
 		// Imported lazily so the demo helper never ships in a non-demo build path.
-		return import('../../../lib/server/providers/demo/newArrivals').then(({ injectDemoNewSongs }) => {
-			const added = injectDemoNewSongs(getRepositories(), locals.user!.id);
-			return { injected: added };
-		});
+		return import('../../../lib/server/providers/demo/newArrivals').then(
+			({ injectDemoNewSongs }) => {
+				const added = injectDemoNewSongs(getRepositories(), locals.user!.id);
+				return { injected: added };
+			}
+		);
 	},
 
 	/**
