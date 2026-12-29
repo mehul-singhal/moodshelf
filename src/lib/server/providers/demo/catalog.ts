@@ -92,6 +92,84 @@ const MOODS: Record<MoodDimension, MoodProfile> = {
 		tags: ['focus', 'deep-work', 'calm', 'instrumental'],
 		titles: ['Deep Current', 'Reading Room', 'Quiet Engine', 'Morning Fog', 'Steady Hands'],
 		lyrics: []
+	},
+	playful: {
+		genres: ['Funk', 'Pop', 'Swing'],
+		langs: ['english', 'spanish'],
+		tags: ['playful', 'funky', 'quirky', 'fun'],
+		titles: [
+			'Bubblegum Parade',
+			'Silly Little Dance',
+			'Tiptoe Trouble',
+			'Jellybean Jump',
+			'Wiggle Room'
+		],
+		lyrics: [
+			'We play hopscotch with the afternoon and laugh',
+			'Snap your fingers, do a silly little spin',
+			'Nothing serious today, just groove and grin'
+		]
+	},
+	confident: {
+		genres: ['Hip-Hop', 'Pop', 'Trap'],
+		langs: ['english', 'punjabi'],
+		tags: ['confident', 'swagger', 'empowering', 'anthem'],
+		titles: ['Crown Me', 'Walk In Like That', 'No Permission', 'Top Floor', 'Mirror Talk'],
+		lyrics: [
+			'Walk in like I built the whole room myself',
+			'Crown on crooked and I wear it anyway',
+			'I do not ask permission to take up the light'
+		]
+	},
+	dreamy: {
+		genres: ['Dream Pop', 'Shoegaze', 'Synthwave'],
+		langs: ['english', 'instrumental'],
+		tags: ['dreamy', 'ethereal', 'atmospheric', 'hazy'],
+		titles: ['Weightless Blue', 'Cloudbank', 'Soft Focus Sky', 'Slow Comet', 'Velvet Static'],
+		lyrics: [
+			'We float a little higher than the streetlights reach',
+			'Everything is soft focus and far away',
+			'Stars spill slow across a weightless sky'
+		]
+	},
+	nostalgic: {
+		genres: ['Oldies', 'Bollywood', 'Classic Rock'],
+		langs: ['hindi', 'english'],
+		tags: ['nostalgia', 'retro', 'throwback', 'wistful'],
+		titles: [
+			'Those Summers',
+			'Cassette in the Drawer',
+			'Back When',
+			'Grandmother’s Radio',
+			'Faded Photographs'
+		],
+		lyrics: [
+			'We used to know the words to every old song',
+			'Back then the evenings felt a little longer',
+			'I keep those summers folded in a drawer'
+		]
+	},
+	dark: {
+		genres: ['Darkwave', 'Industrial', 'Phonk'],
+		langs: ['english', 'instrumental'],
+		tags: ['dark', 'moody', 'brooding', 'nocturnal'],
+		titles: ['Low Ceiling', 'Shadow Work', 'Cold Spine', 'After Midnight', 'Concrete Bloom'],
+		lyrics: [
+			'Something follows softly through the cold',
+			'The city hums a low and broken note',
+			'Shadows learn the shape of what I hide'
+		]
+	},
+	angry: {
+		genres: ['Metal', 'Punk', 'Hardcore'],
+		langs: ['english'],
+		tags: ['angry', 'aggressive', 'cathartic', 'heavy'],
+		titles: ['Teeth', 'Burn the Script', 'Not Your Quiet', 'Snap', 'Red Static'],
+		lyrics: [
+			'I am done being the quiet in your room',
+			'Burn the script you wrote for who I am',
+			'Every no you buried comes back as a scream'
+		]
 	}
 };
 

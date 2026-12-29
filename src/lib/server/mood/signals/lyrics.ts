@@ -9,11 +9,17 @@ import type { MoodEvidence, MoodSignalProvider } from '../types';
  */
 const LYRIC_WORDS: Record<MoodDimension, string[]> = {
 	happy: ['dance', 'dancing', 'light', 'bright', 'sunny', 'smile', 'golden', 'morning', 'sun'],
-	chill: ['slow', 'quiet', 'evening', 'steam', 'calm', 'warm', 'drift', 'soft', 'still'],
-	sad: ['rain', 'empty', 'grey', 'gray', 'alone', 'umbrella', 'forget', 'tears', 'cry', 'platform'],
-	romantic: ['love', 'your name', 'hand', 'kiss', 'heart', 'monsoon', 'closer', 'teacup'],
+	playful: ['fun', 'play', 'crazy', 'silly', 'groove', 'wiggle', 'giggle', 'tease'],
+	confident: ['boss', 'win', 'king', 'queen', 'power', 'crown', 'money', 'flex', 'best', 'top'],
 	energetic: ['run', 'drum', 'drop', 'fast', 'lace', 'sprint', 'adrenaline', 'move'],
-	focus: []
+	romantic: ['love', 'your name', 'hand', 'kiss', 'heart', 'monsoon', 'closer', 'teacup'],
+	chill: ['slow', 'quiet', 'evening', 'steam', 'calm', 'warm', 'drift', 'soft', 'still'],
+	dreamy: ['dream', 'float', 'cloud', 'sky', 'stars', 'haze', 'fade', 'weightless'],
+	focus: [],
+	nostalgic: ['remember', 'memory', 'yesterday', 'used to', 'back then', 'childhood', 'those days'],
+	sad: ['rain', 'empty', 'grey', 'gray', 'alone', 'umbrella', 'forget', 'tears', 'cry', 'platform'],
+	dark: ['dark', 'shadow', 'cold', 'devil', 'blood', 'hell', 'demons', 'black', 'fear', 'ghost'],
+	angry: ['hate', 'rage', 'fight', 'scream', 'burn', 'war', 'break', 'enemy', 'blood', 'fire']
 };
 
 export const lyricsSignal: MoodSignalProvider = {

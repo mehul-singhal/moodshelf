@@ -127,23 +127,34 @@ export function createCategoriesRepository(db: DB): CategoriesRepository {
 
 	return {
 		ensureDefaults(userId) {
-			if ((selectMoodGroup.get(userId) as GroupRow | undefined) !== undefined) return;
 			const now = Date.now();
-			const groupId = randomUUID();
-			const seed = db.transaction(() => {
-				insertGroup.run({
-					id: groupId,
-					userId,
-					name: 'Moods',
-					kind: 'mood',
-					position: 0,
-					createdAt: now
-				});
+			const run = db.transaction(() => {
+				let group = selectMoodGroup.get(userId) as GroupRow | undefined;
+				if (!group) {
+					const groupId = randomUUID();
+					insertGroup.run({
+						id: groupId,
+						userId,
+						name: 'Moods',
+						kind: 'mood',
+						position: 0,
+						createdAt: now
+					});
+					group = { id: groupId } as GroupRow;
+				}
+				// Additive: seed only the mood categories that don't exist yet, so adding a new
+				// mood to MOODS backfills a shelf for existing libraries on the next load.
+				const existing = new Set(
+					(selectCats.all(userId) as CategoryRow[])
+						.map((c) => c.mood_key)
+						.filter((k): k is string => !!k)
+				);
 				MOODS.forEach((m, i) => {
+					if (existing.has(m.key)) return;
 					insertCategory.run({
 						id: randomUUID(),
 						userId,
-						groupId,
+						groupId: group.id,
 						name: m.label,
 						emoji: null,
 						color: m.color,
@@ -155,7 +166,7 @@ export function createCategoriesRepository(db: DB): CategoriesRepository {
 					});
 				});
 			});
-			seed();
+			run();
 		},
 		create,
 		createGroup,

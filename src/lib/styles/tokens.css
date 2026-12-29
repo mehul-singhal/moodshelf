@@ -65,6 +65,12 @@
 	--mood-romantic: #c4557a;
 	--mood-energetic: #d9643c;
 	--mood-focus: #5c9e73;
+	--mood-playful: #cf5ba0;
+	--mood-confident: #9c6fb8;
+	--mood-nostalgic: #b07d5b;
+	--mood-dreamy: #7b8fd4;
+	--mood-dark: #525c6b;
+	--mood-angry: #b23a3a;
 
 	color-scheme: light;
 }
@@ -96,6 +102,12 @@
 	--mood-romantic: #de7599;
 	--mood-energetic: #ef7f52;
 	--mood-focus: #78c08f;
+	--mood-playful: #e67bba;
+	--mood-confident: #b088cf;
+	--mood-nostalgic: #c99a77;
+	--mood-dreamy: #93a6e6;
+	--mood-dark: #8795a8;
+	--mood-angry: #cf5050;
 
 	color-scheme: dark;
 }

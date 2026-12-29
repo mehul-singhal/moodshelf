@@ -3,7 +3,7 @@ import { openDatabase, type DB } from '../db/connection';
 import { createRepositories, type Repositories } from '../db/repositories';
 import { parseMoodResponse, buildMoodPrompt } from './prompt';
 import { classifyModel } from './registry';
-import { aiMoodEvidence } from './evidence';
+import { aiMoodReading } from './evidence';
 import { getAiConfig, setAiConfig, getActiveModel } from './config';
 import type { AiModel } from './types';
 import type { MoodSignalContext } from '../mood/types';
@@ -75,28 +75,35 @@ describe('model classification', () => {
 	});
 });
 
-describe('aiMoodEvidence', () => {
+describe('aiMoodReading', () => {
 	const fakeModel: AiModel = {
 		id: 'fake',
 		label: 'Fake',
 		kind: 'ollama',
 		paid: false,
 		analyzeLyrics: () =>
-			Promise.resolve({ scores: { sad: 0.8, chill: 0.3 }, reason: 'rainy and slow' })
+			Promise.resolve({
+				scores: { sad: 0.8, chill: 0.3 },
+				reason: 'rainy and slow',
+				valence: 0.2,
+				energy: 0.1
+			})
 	};
 
-	it('converts AI scores to weighted evidence tagged as ai', async () => {
-		const ev = await aiMoodEvidence(fakeModel, ctx({ lyrics: 'the grey rain' }));
-		expect(ev.length).toBe(2);
-		expect(ev.every((e) => e.source === 'ai')).toBe(true);
-		expect(ev.find((e) => e.dimension === 'sad')!.detail).toContain('rainy and slow');
+	it('converts AI scores to weighted evidence tagged as ai, and keeps valence/energy', async () => {
+		const r = await aiMoodReading(fakeModel, ctx({ lyrics: 'the grey rain' }));
+		expect(r.evidence.length).toBe(2);
+		expect(r.evidence.every((e) => e.source === 'ai')).toBe(true);
+		expect(r.evidence.find((e) => e.dimension === 'sad')!.detail).toContain('rainy and slow');
+		expect(r.valence).toBe(0.2);
+		expect(r.energy).toBe(0.1);
 	});
 
 	it('returns nothing for instrumentals or when lyrics are missing', async () => {
-		expect(await aiMoodEvidence(fakeModel, ctx({ lyrics: null }))).toHaveLength(0);
-		expect(await aiMoodEvidence(fakeModel, ctx({ lyrics: 'x', instrumental: true }))).toHaveLength(
-			0
-		);
+		expect((await aiMoodReading(fakeModel, ctx({ lyrics: null }))).evidence).toHaveLength(0);
+		expect(
+			(await aiMoodReading(fakeModel, ctx({ lyrics: 'x', instrumental: true }))).evidence
+		).toHaveLength(0);
 	});
 
 	it('degrades to no evidence if the model throws (never breaks analysis)', async () => {
@@ -104,7 +111,7 @@ describe('aiMoodEvidence', () => {
 			...fakeModel,
 			analyzeLyrics: () => Promise.reject(new Error('down'))
 		};
-		expect(await aiMoodEvidence(broken, ctx({ lyrics: 'x' }))).toHaveLength(0);
+		expect((await aiMoodReading(broken, ctx({ lyrics: 'x' }))).evidence).toHaveLength(0);
 	});
 });
 

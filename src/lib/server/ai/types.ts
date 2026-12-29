@@ -8,6 +8,10 @@ export interface AiMoodResult {
 	scores: Partial<Record<MoodDimension, number>>;
 	/** One short sentence the UI can show as the "why". */
 	reason: string;
+	/** Overall positivity in 0..1 (0 = bleak/negative, 1 = bright/positive). Null if unknown. */
+	valence?: number | null;
+	/** Overall energy/intensity in 0..1 (0 = still/quiet, 1 = frantic/intense). Null if unknown. */
+	energy?: number | null;
 }
 
 export interface AiLyricsInput {

@@ -65,7 +65,7 @@ const TAG_MOODS: Record<string, MoodDimension> = {
 	party: 'energetic',
 	dance: 'energetic',
 	banger: 'energetic',
-	aggressive: 'energetic',
+	aggressive: 'angry',
 	intense: 'energetic',
 	// focus
 	focus: 'focus',
@@ -76,7 +76,62 @@ const TAG_MOODS: Record<string, MoodDimension> = {
 	ambient: 'focus',
 	calm: 'focus',
 	meditative: 'focus',
-	peaceful: 'focus'
+	peaceful: 'focus',
+	// playful
+	playful: 'playful',
+	quirky: 'playful',
+	funky: 'playful',
+	funk: 'playful',
+	groovy: 'playful',
+	goofy: 'playful',
+	bouncy: 'playful',
+	whimsical: 'playful',
+	// confident
+	confident: 'confident',
+	swagger: 'confident',
+	empowering: 'confident',
+	badass: 'confident',
+	fierce: 'confident',
+	motivational: 'confident',
+	powerful: 'confident',
+	anthem: 'confident',
+	// dreamy
+	dreamy: 'dreamy',
+	ethereal: 'dreamy',
+	atmospheric: 'dreamy',
+	cinematic: 'dreamy',
+	psychedelic: 'dreamy',
+	shoegaze: 'dreamy',
+	dreampop: 'dreamy',
+	hazy: 'dreamy',
+	spacey: 'dreamy',
+	// nostalgic
+	nostalgia: 'nostalgic',
+	nostalgic: 'nostalgic',
+	retro: 'nostalgic',
+	throwback: 'nostalgic',
+	oldies: 'nostalgic',
+	wistful: 'nostalgic',
+	memories: 'nostalgic',
+	// dark
+	dark: 'dark',
+	moody: 'dark',
+	brooding: 'dark',
+	mysterious: 'dark',
+	gritty: 'dark',
+	ominous: 'dark',
+	haunting: 'dark',
+	nocturnal: 'dark',
+	eerie: 'dark',
+	// angry
+	angry: 'angry',
+	anger: 'angry',
+	rage: 'angry',
+	furious: 'angry',
+	brutal: 'angry',
+	heavy: 'angry',
+	violent: 'angry',
+	cathartic: 'angry'
 };
 
 const KEYS = Object.keys(TAG_MOODS);

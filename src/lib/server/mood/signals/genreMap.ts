@@ -62,8 +62,8 @@ const GENRE_MOODS: Record<string, Partial<Record<MoodDimension, number>>> = {
 	hiphop: { energetic: 0.7, happy: 0.3 },
 	rap: { energetic: 0.7, happy: 0.3 },
 	rock: { energetic: 0.8, happy: 0.2 },
-	metal: { energetic: 1 },
-	punk: { energetic: 1 },
+	metal: { angry: 0.6, energetic: 0.4 },
+	punk: { angry: 0.5, energetic: 0.5 },
 	reggaeton: { energetic: 0.6, happy: 0.4 },
 	latin: { energetic: 0.5, happy: 0.5 },
 	dance: { energetic: 0.7, happy: 0.3 },
@@ -75,7 +75,43 @@ const GENRE_MOODS: Record<string, Partial<Record<MoodDimension, number>>> = {
 	instrumental: { focus: 0.7, chill: 0.3 },
 	soundtrack: { focus: 0.7, chill: 0.3 },
 	score: { focus: 0.8 },
-	'new age': { focus: 0.6, chill: 0.4 }
+	'new age': { focus: 0.6, chill: 0.4 },
+
+	// Confident / bold
+	trap: { confident: 0.5, energetic: 0.5 },
+	drill: { confident: 0.4, dark: 0.6 },
+	grime: { confident: 0.5, energetic: 0.5 },
+
+	// Angry / intense
+	hardcore: { angry: 0.7, energetic: 0.3 },
+	metalcore: { angry: 0.7, energetic: 0.3 },
+	'death metal': { angry: 0.8, energetic: 0.2 },
+	thrash: { angry: 0.7, energetic: 0.3 },
+
+	// Dark / moody
+	industrial: { dark: 0.7, energetic: 0.3 },
+	goth: { dark: 0.8, sad: 0.2 },
+	gothic: { dark: 0.8, sad: 0.2 },
+	darkwave: { dark: 0.9, dreamy: 0.1 },
+	horrorcore: { dark: 0.8, angry: 0.2 },
+	phonk: { dark: 0.6, energetic: 0.4 },
+
+	// Dreamy / atmospheric
+	shoegaze: { dreamy: 0.8, chill: 0.2 },
+	'dream pop': { dreamy: 0.9, chill: 0.1 },
+	'post-rock': { dreamy: 0.6, focus: 0.4 },
+	psychedelic: { dreamy: 0.7, energetic: 0.3 },
+	synthwave: { dreamy: 0.5, energetic: 0.5 },
+
+	// Nostalgic
+	oldies: { nostalgic: 0.8, happy: 0.2 },
+	'classic rock': { nostalgic: 0.5, energetic: 0.5 },
+	retro: { nostalgic: 0.7, happy: 0.3 },
+	vaporwave: { nostalgic: 0.6, dreamy: 0.4 },
+
+	// Playful
+	swing: { playful: 0.6, happy: 0.4 },
+	novelty: { playful: 0.9, happy: 0.1 }
 };
 
 const KEYS = Object.keys(GENRE_MOODS);

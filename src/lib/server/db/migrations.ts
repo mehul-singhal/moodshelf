@@ -241,5 +241,21 @@ CREATE TABLE analyze_runs (
 );
 CREATE INDEX idx_analyzeruns_user ON analyze_runs(user_id, started_at);
 `
+	},
+	{
+		id: '0004_track_metrics',
+		// Per-track valence (positivity) and energy, estimated by the AI alongside mood
+		// scores. Kept separate from the mood vector (taxonomy's "metadata separation" rule)
+		// so custom categories can slice on these two axes, e.g. "high energy + low valence".
+		sql: `
+CREATE TABLE track_metrics (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+  valence REAL,
+  energy REAL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, track_id)
+);
+`
 	}
 ];

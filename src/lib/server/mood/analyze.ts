@@ -3,7 +3,7 @@ import type { Repositories } from '../db/repositories';
 import type { Category, Rule, RuleField, Track } from '../db/schema';
 import { collectEvidence } from './engine';
 import { fuseMood, CONFIDENCE_THRESHOLD } from './fuse';
-import { aiMoodEvidence } from '../ai/evidence';
+import { aiMoodReading } from '../ai/evidence';
 import type { AiModel } from '../ai/types';
 import type { MoodSignalContext } from './types';
 
@@ -207,7 +207,17 @@ async function analyzeOneTrack(
 ): Promise<void> {
 	const ctx = buildContext(repos, track);
 	const evidence = collectEvidence(ctx);
-	if (model) evidence.push(...(await aiMoodEvidence(model, ctx)));
+	if (model) {
+		const reading = await aiMoodReading(model, ctx);
+		evidence.push(...reading.evidence);
+		// Store the two overall axes (null when no AI read happened) for custom categories.
+		if (reading.valence !== null || reading.energy !== null) {
+			repos.trackMetrics.set(userId, track.id, {
+				valence: reading.valence,
+				energy: reading.energy
+			});
+		}
+	}
 	const fused = fuseMood(evidence);
 
 	repos.moodScores.setForTrack(

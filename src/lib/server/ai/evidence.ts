@@ -6,16 +6,20 @@ import type { AiModel } from './types';
  *  lexicon and crowd tags, but still just one voice the fusion can be overruled by. */
 const AI_WEIGHT = 1.2;
 
+export interface AiReading {
+	evidence: MoodEvidence[];
+	valence: number | null;
+	energy: number | null;
+}
+
 /**
- * Turn an AI model's lyric reading into mood evidence. Degrades safely: instrumentals
- * and missing lyrics yield nothing, and any model/parse failure returns [] so analysis
- * falls back to the other signals rather than breaking.
+ * Turn an AI model's lyric reading into mood evidence plus the two overall axes
+ * (valence/energy). Degrades safely: instrumentals and missing lyrics yield nothing, and
+ * any model/parse failure returns empty evidence with null axes so analysis falls back to
+ * the other signals rather than breaking.
  */
-export async function aiMoodEvidence(
-	model: AiModel,
-	ctx: MoodSignalContext
-): Promise<MoodEvidence[]> {
-	if (ctx.instrumental || !ctx.lyrics) return [];
+export async function aiMoodReading(model: AiModel, ctx: MoodSignalContext): Promise<AiReading> {
+	if (ctx.instrumental || !ctx.lyrics) return { evidence: [], valence: null, energy: null };
 
 	try {
 		const result = await model.analyzeLyrics({
@@ -24,14 +28,14 @@ export async function aiMoodEvidence(
 			lyrics: ctx.lyrics
 		});
 		const detail = result.reason ? `AI: ${result.reason}` : 'AI read the lyrics';
-		const out: MoodEvidence[] = [];
+		const evidence: MoodEvidence[] = [];
 		for (const [dimension, score] of Object.entries(result.scores) as [MoodDimension, number][]) {
 			if (score > 0) {
-				out.push({ dimension, weight: Math.min(1, score) * AI_WEIGHT, source: 'ai', detail });
+				evidence.push({ dimension, weight: Math.min(1, score) * AI_WEIGHT, source: 'ai', detail });
 			}
 		}
-		return out;
+		return { evidence, valence: result.valence ?? null, energy: result.energy ?? null };
 	} catch {
-		return [];
+		return { evidence: [], valence: null, energy: null };
 	}
 }

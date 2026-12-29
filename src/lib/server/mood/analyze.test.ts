@@ -16,13 +16,13 @@ beforeEach(() => {
 });
 
 describe('analyzeLibrary', () => {
-	it('scores every track and seeds the six mood categories', async () => {
+	it('scores every track and seeds the twelve mood categories', async () => {
 		const stats = await analyzeLibrary(repos, userId);
 		expect(stats.scored).toBe(200);
 		const moodCats = repos.categories.moodCategoryMap(userId);
-		expect(moodCats.size).toBe(6);
+		expect(moodCats.size).toBe(12);
 		// every track has mood scores written
-		expect(repos.moodScores.listByUser(userId).length).toBe(200 * 6);
+		expect(repos.moodScores.listByUser(userId).length).toBe(200 * 12);
 	});
 
 	it('most tracks get sorted and the counts add up', async () => {
@@ -164,7 +164,7 @@ describe('analyzeNewTracks (inbox)', () => {
 		expect(scoredAfter).toBe(scoredBefore + 1);
 		// Existing assignments weren't cleared/rebuilt; the new track only added to the total.
 		expect(repos.assignments.listByUser(userId).length).toBeGreaterThanOrEqual(assignmentsBefore);
-		expect(repos.moodScores.listByTrack(fresh.id).length).toBe(6);
+		expect(repos.moodScores.listByTrack(fresh.id).length).toBe(12);
 	});
 
 	it('is a no-op when the inbox is empty', async () => {
