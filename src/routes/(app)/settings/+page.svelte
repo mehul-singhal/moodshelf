@@ -1,9 +1,9 @@
 <script lang="ts">
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
-	import AiStatusIndicator from '#lib/components/AiStatusIndicator.svelte';
-	import type { PageData } from './$types';
+	import LocalAiPanel from '#lib/components/LocalAiPanel.svelte';
+	import type { PageData, ActionData } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	function fmtDate(ts: number | null): string {
 		return ts ? new Date(ts).toLocaleDateString() : 'never';
@@ -24,26 +24,9 @@
 	<ThemeToggle />
 </section>
 
-<section class="card">
-	<div class="card-head">
-		<h2>Local AI</h2>
-		<p>
-			Optional, private, and off by default. A local model (via Ollama) can read lyrics and sense
-			mood — nothing leaves your machine, and the app works fully without it.
-		</p>
-	</div>
-	<div class="ai-row">
-		<AiStatusIndicator status="off" />
-		<span class="muted">Not set up</span>
-	</div>
-	<ul class="coming">
-		<li>Detect Ollama and list the models you already have.</li>
-		<li>Install a suggested model from here — with its size and memory need shown first.</li>
-		<li>Pick any usable model; unusable ones are shown but disabled, with the reason.</li>
-		<li>Free local models by default; premium cloud models appear only if you add your own key.</li>
-	</ul>
-	<p class="note">Full in-app setup arrives in an upcoming update (Milestone 3).</p>
-</section>
+{#if data.ai}
+	<LocalAiPanel ai={data.ai} {form} />
+{/if}
 
 <section class="card">
 	<div class="card-head">
@@ -93,27 +76,9 @@
 		margin: var(--space-2) 0 0;
 		line-height: 1.6;
 	}
-	.ai-row {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		margin-bottom: var(--space-4);
-	}
 	.muted {
 		color: var(--ink-faint);
 		font-size: var(--text-sm);
-	}
-	.coming {
-		margin: 0 0 var(--space-4);
-		padding-left: var(--space-5);
-		color: var(--ink-soft);
-		font-size: var(--text-sm);
-		line-height: 1.8;
-	}
-	.note {
-		margin: 0;
-		font-size: var(--text-xs);
-		color: var(--ink-faint);
 	}
 	.stats {
 		margin: 0;

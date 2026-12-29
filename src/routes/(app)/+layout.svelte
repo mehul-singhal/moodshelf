@@ -5,8 +5,9 @@
 	import AiStatusIndicator from '#lib/components/AiStatusIndicator.svelte';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import type { Snippet } from 'svelte';
+	import type { LayoutData } from './$types';
 
-	let { children }: { children: Snippet } = $props();
+	let { children, data }: { children: Snippet; data: LayoutData } = $props();
 </script>
 
 <div class="shell">
@@ -17,7 +18,7 @@
 		</a>
 		<Nav variant="rail" />
 		<div class="side-foot">
-			<AiStatusIndicator />
+			<AiStatusIndicator status={data.ai.active ? 'ready' : 'off'} model={data.ai.label} />
 			<ThemeToggle />
 		</div>
 	</aside>
@@ -28,7 +29,7 @@
 				<span class="logo" aria-hidden="true"></span>
 				<span class="word">Moodshelf</span>
 			</a>
-			<AiStatusIndicator compact />
+			<AiStatusIndicator status={data.ai.active ? 'ready' : 'off'} model={data.ai.label} compact />
 		</header>
 
 		<div class={['loadbar', !!navigating.to && 'on']} aria-hidden="true"></div>
