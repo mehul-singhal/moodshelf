@@ -1,0 +1,35 @@
+import type { Actions, PageServerLoad } from './$types';
+import { fail } from '@sveltejs/kit';
+import { getRepositories } from '../../../lib/server/db';
+import { getReview, setTrackMood } from '../../../lib/server/library';
+import { MOODS, type MoodDimension } from '../../../lib/moods';
+
+const MOOD_KEYS = new Set(MOODS.map((m) => m.key));
+
+export const load: PageServerLoad = ({ locals }) => {
+	if (!locals.user) return { seeded: false, items: [], moods: MOODS };
+	const repos = getRepositories();
+	const analyzed = repos.moodScores.listByUser(locals.user.id).length > 0;
+	return { seeded: analyzed, items: getReview(repos, locals.user.id), moods: MOODS };
+};
+
+export const actions: Actions = {
+	assign: async ({ request, locals }) => {
+		if (!locals.user) return fail(401);
+		const form = await request.formData();
+		const trackId = form.get('trackId');
+		const mood = form.get('mood');
+		if (typeof trackId !== 'string' || typeof mood !== 'string' || !MOOD_KEYS.has(mood as MoodDimension))
+			return fail(400);
+		setTrackMood(getRepositories(), locals.user.id, trackId, mood as MoodDimension);
+		return { ok: true };
+	},
+	unsort: async ({ request, locals }) => {
+		if (!locals.user) return fail(401);
+		const form = await request.formData();
+		const trackId = form.get('trackId');
+		if (typeof trackId !== 'string') return fail(400);
+		setTrackMood(getRepositories(), locals.user.id, trackId, null);
+		return { ok: true };
+	}
+};

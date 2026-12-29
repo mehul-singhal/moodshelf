@@ -58,9 +58,11 @@ function toGroup(row: GroupRow): CategoryGroup {
 export interface CategoriesRepository {
 	/** Create the "Moods" group + the six mood categories if they don't exist yet. Idempotent. */
 	ensureDefaults(userId: string): void;
+	createGroup(userId: string, input: { name: string; kind?: string; position?: number }): CategoryGroup;
 	create(userId: string, input: NewCategory): Category;
 	listByUser(userId: string): Category[];
 	listGroups(userId: string): CategoryGroup[];
+	get(id: string): Category | null;
 	/** dimension → its mood category, for the engine to attach assignments. */
 	moodCategoryMap(userId: string): Map<MoodDimension, Category>;
 }
@@ -81,6 +83,23 @@ export function createCategoriesRepository(db: DB): CategoriesRepository {
 	const selectMoodGroup = db.prepare(
 		`SELECT * FROM category_groups WHERE user_id = ? AND kind = 'mood' LIMIT 1`
 	);
+	const selectCat = db.prepare('SELECT * FROM categories WHERE id = ?');
+
+	function createGroup(
+		userId: string,
+		input: { name: string; kind?: string; position?: number }
+	): CategoryGroup {
+		const group: CategoryGroup = {
+			id: randomUUID(),
+			userId,
+			name: input.name,
+			kind: input.kind ?? 'custom',
+			position: input.position ?? 0,
+			createdAt: Date.now()
+		};
+		insertGroup.run(group);
+		return group;
+	}
 
 	function create(userId: string, input: NewCategory): Category {
 		const cat: Category = {
@@ -127,11 +146,16 @@ export function createCategoriesRepository(db: DB): CategoriesRepository {
 			seed();
 		},
 		create,
+		createGroup,
 		listByUser(userId) {
 			return (selectCats.all(userId) as CategoryRow[]).map(toCategory);
 		},
 		listGroups(userId) {
 			return (selectGroups.all(userId) as GroupRow[]).map(toGroup);
+		},
+		get(id) {
+			const row = selectCat.get(id) as CategoryRow | undefined;
+			return row ? toCategory(row) : null;
 		},
 		moodCategoryMap(userId) {
 			const map = new Map<MoodDimension, Category>();

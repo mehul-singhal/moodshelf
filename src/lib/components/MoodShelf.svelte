@@ -3,12 +3,17 @@
 		id: string;
 		title: string;
 		artist: string;
-		/** Short plain-language detail, e.g. "Pop · 24 plays". */
-		detail: string;
+		/** Plain-language reason, e.g. "Tagged chill · genre Lo-fi". */
+		why: string;
+		/** 0..1 for an engine suggestion; null for a manual pick. */
+		confidence: number | null;
+		manual: boolean;
 	}
 </script>
 
 <script lang="ts">
+	import ConfidenceBar from './ConfidenceBar.svelte';
+
 	interface Props {
 		label: string;
 		/** A CSS mood token, e.g. "var(--mood-chill)". */
@@ -31,7 +36,12 @@
 				<span class="art" aria-hidden="true"></span>
 				<div class="title" title={t.title}>{t.title}</div>
 				<div class="artist" title={t.artist}>{t.artist}</div>
-				<div class="detail">{t.detail}</div>
+				{#if t.manual}
+					<div class="pick">✓ Your pick</div>
+				{:else if t.confidence !== null}
+					<ConfidenceBar value={t.confidence} {color} label="Mood confidence" />
+				{/if}
+				{#if t.why}<div class="why" title={t.why}>{t.why}</div>{/if}
 			</article>
 		{/each}
 	</div>
@@ -110,10 +120,21 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		margin-top: 1px;
+		margin-bottom: var(--space-2);
 	}
-	.detail {
+	.pick {
+		font-size: var(--text-xs);
+		font-weight: 600;
+		color: var(--accent-ink);
+	}
+	.why {
 		font-size: var(--text-xs);
 		color: var(--ink-faint);
-		margin-top: var(--space-1);
+		margin-top: var(--space-2);
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
 	}
 </style>
