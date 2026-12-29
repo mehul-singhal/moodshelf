@@ -4,6 +4,9 @@
 	"description": "A mood-first, open-source music organizer that sorts your library by how songs feel and turns that into playlists.",
 	"private": true,
 	"type": "module",
+	"engines": {
+		"node": ">=22"
+	},
 	"imports": {
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
