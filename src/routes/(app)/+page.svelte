@@ -186,16 +186,21 @@
 	{/if}
 
 	{#if data.analyzed}
-		{#if data.reviewCount > 0 || data.unsortedCount > 0}
-			<div class="review-block">
-				<a class="banner" href={resolve('/(app)/review')}>
-					<span>
-						<strong>{data.reviewCount + data.unsortedCount}</strong> songs need your input —
-						{data.reviewCount} to review, {data.unsortedCount} unsorted.
-					</span>
-					<span class="go">Review →</span>
-				</a>
-				{#if !analyzing}
+		{#if analyzing}
+			<p class="stale-note">
+				Mood shelves and review counts are hidden while analyzing — they refresh automatically when
+				it finishes, so you're never looking at half-updated data.
+			</p>
+		{:else}
+			{#if data.reviewCount > 0 || data.unsortedCount > 0}
+				<div class="review-block">
+					<a class="banner" href={resolve('/(app)/review')}>
+						<span>
+							<strong>{data.reviewCount + data.unsortedCount}</strong> songs need your input —
+							{data.reviewCount} to review, {data.unsortedCount} unsorted.
+						</span>
+						<span class="go">Review →</span>
+					</a>
 					<p class="review-hint">
 						Switched models or added lyrics? Re-run AI on just these — far faster than the whole
 						library.
@@ -203,17 +208,17 @@
 							Re-analyze the Review pile
 						</button>
 					</p>
-				{/if}
-			</div>
+				</div>
+			{/if}
+			{#each data.shelves as shelf (shelf.key)}
+				<MoodShelf
+					label={shelf.label}
+					color={shelf.color}
+					count={shelf.count}
+					tracks={shelf.tracks}
+				/>
+			{/each}
 		{/if}
-		{#each data.shelves as shelf (shelf.key)}
-			<MoodShelf
-				label={shelf.label}
-				color={shelf.color}
-				count={shelf.count}
-				tracks={shelf.tracks}
-			/>
-		{/each}
 	{/if}
 {/if}
 
@@ -252,6 +257,13 @@
 		gap: var(--space-3);
 		align-items: flex-start;
 		max-width: 620px;
+	}
+	.stale-note {
+		color: var(--ink-faint);
+		font-size: var(--text-sm);
+		line-height: 1.6;
+		max-width: 620px;
+		margin: 0;
 	}
 	.confirm p {
 		margin: 0;
