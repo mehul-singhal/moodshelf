@@ -5,7 +5,7 @@
 	import { enhance } from '$app/forms';
 	import type { PageData } from './$types';
 
-	let { data, form }: { data: PageData; form?: Record<string, number> } = $props();
+	let { data, form }: { data: PageData; form?: Record<string, number | undefined> } = $props();
 
 	const syncable = $derived(data.plans.filter((p) => p.pendingCount > 0 && !p.belowMinSize));
 	const pendingTotal = $derived(syncable.reduce((n, p) => n + p.pendingCount, 0));
@@ -24,19 +24,31 @@
 		<h1>Playlists</h1>
 		<p>One playlist per shelf. Review what will change, then sync once — nothing is written until you do.</p>
 	</div>
-	{#if data.seeded && syncable.length > 0}
-		<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
-		<form method="POST" action="?/sync" use:enhance>
-			<Button type="submit">Sync {syncable.length} {syncable.length === 1 ? 'playlist' : 'playlists'} · {pendingTotal} {pendingTotal === 1 ? 'change' : 'changes'}</Button>
-		</form>
+	{#if data.seeded && (syncable.length > 0 || data.macTarget)}
+		<div class="actions">
+			{#if syncable.length > 0}
+				<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
+				<form method="POST" action="?/sync" use:enhance>
+					<Button type="submit">Sync {syncable.length} {syncable.length === 1 ? 'playlist' : 'playlists'} · {pendingTotal} {pendingTotal === 1 ? 'change' : 'changes'}</Button>
+				</form>
+			{/if}
+			{#if data.macTarget}
+				<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
+				<form method="POST" action="?/pushMac" use:enhance>
+					<Button variant={syncable.length > 0 ? 'subtle' : 'primary'} type="submit">Push to Apple Music</Button>
+				</form>
+			{/if}
+		</div>
 	{/if}
 </header>
 
 {#if form}
 	<p class="toast">
-		Synced {form.synced} {form.synced === 1 ? 'playlist' : 'playlists'} — +{form.added} added, −{form.removed} removed{form.skipped
-			? `, ${form.skipped} skipped (too small)`
-			: ''}.
+		{#if form.pushed !== undefined}
+			Pushed {form.pushed} {form.pushed === 1 ? 'playlist' : 'playlists'} to Apple Music — {form.pushedTracks} tracks{form.pushSkipped ? `, ${form.pushSkipped} skipped` : ''}.
+		{:else}
+			Synced {form.synced} {form.synced === 1 ? 'playlist' : 'playlists'} — +{form.added} added, −{form.removed} removed{form.skipped ? `, ${form.skipped} skipped (too small)` : ''}.
+		{/if}
 	</p>
 {/if}
 
@@ -120,6 +132,13 @@
 		color: var(--ink-soft);
 		margin: var(--space-2) 0 0;
 		max-width: 52ch;
+	}
+	.actions {
+		display: flex;
+		gap: var(--space-3);
+		flex: none;
+		flex-wrap: wrap;
+		justify-content: flex-end;
 	}
 	.toast {
 		background: var(--accent-soft);
