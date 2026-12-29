@@ -11,6 +11,7 @@
 </script>
 
 <div class="shell">
+	<a class="skip-link" href="#main-content">Skip to content</a>
 	<aside class="sidebar">
 		<a class="brand" href={resolve('/(app)')}>
 			<span class="logo" aria-hidden="true"></span>
@@ -34,7 +35,7 @@
 
 		<div class={['loadbar', !!navigating.to && 'on']} aria-hidden="true"></div>
 
-		<main class="content">
+		<main class="content" id="main-content" tabindex="-1">
 			{#key page.url.pathname}
 				{@render children()}
 			{/key}
