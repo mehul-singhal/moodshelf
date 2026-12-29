@@ -12,6 +12,7 @@ import { createPlaylistsRepository, type PlaylistsRepository } from './playlists
 import { createPlaylistTracksRepository, type PlaylistTracksRepository } from './playlistTracks';
 import { createWriteOpsRepository, type WriteOpsRepository } from './writeOps';
 import { createSyncRunsRepository, type SyncRunsRepository } from './syncRuns';
+import { createAnalyzeRunsRepository, type AnalyzeRunsRepository } from './analyzeRuns';
 import { createSettingsRepository, type SettingsRepository } from './settings';
 
 /**
@@ -33,6 +34,7 @@ export interface Repositories {
 	playlistTracks: PlaylistTracksRepository;
 	writeOps: WriteOpsRepository;
 	syncRuns: SyncRunsRepository;
+	analyzeRuns: AnalyzeRunsRepository;
 	settings: SettingsRepository;
 }
 
@@ -51,6 +53,7 @@ export function createRepositories(db: DB): Repositories {
 		playlistTracks: createPlaylistTracksRepository(db),
 		writeOps: createWriteOpsRepository(db),
 		syncRuns: createSyncRunsRepository(db),
+		analyzeRuns: createAnalyzeRunsRepository(db),
 		settings: createSettingsRepository(db)
 	};
 }
@@ -69,5 +72,6 @@ export type {
 	PlaylistTracksRepository,
 	WriteOpsRepository,
 	SyncRunsRepository,
+	AnalyzeRunsRepository,
 	SettingsRepository
 };

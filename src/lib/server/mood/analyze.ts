@@ -96,25 +96,84 @@ function describeRules(rules: Rule[]): string {
  * strong extra signal. Async because AI calls are; with no model it's effectively
  * synchronous (awaits nothing) and produces the same result as before.
  */
-export async function analyzeLibrary(
+export type AnalyzeScope = 'all' | 'new' | 'review';
+
+export interface ScopedAnalyzeOptions {
+	model?: AiModel | null;
+	onProgress?: (done: number, total: number) => void;
+	/** Checked before each track; when it returns true the run stops early (cancel). */
+	isCancelled?: () => boolean;
+}
+
+function emptyStats(): AnalyzeStats {
+	return { scored: 0, sorted: 0, needsReview: 0, unsorted: 0, ruleAssignments: 0 };
+}
+
+/**
+ * Score the whole library and (re)build its category assignments — a full rebuild that
+ * clears non-manual assignments first. Thin wrapper over `analyzeScoped('all')`, kept for
+ * existing callers (enrichment's re-analysis, the analyze job).
+ *
+ * `model` is optional: with an active model it reads the lyrics and adds a strong extra
+ * signal; with none it's effectively synchronous and produces the same result as before.
+ */
+export function analyzeLibrary(
 	repos: Repositories,
 	userId: string,
-	model?: AiModel | null
+	model?: AiModel | null,
+	onProgress?: (done: number, total: number) => void
+): Promise<AnalyzeStats> {
+	return analyzeScoped(repos, userId, 'all', { model, onProgress });
+}
+
+/** The set of tracks a scope covers: everything / only unscored / only the Review pile. */
+export function selectScopeTracks(
+	repos: Repositories,
+	userId: string,
+	scope: AnalyzeScope
+): Track[] {
+	const all = repos.tracks.listByUser(userId);
+	if (scope === 'all') return all;
+	if (scope === 'new') {
+		const scored = new Set(repos.moodScores.listByUser(userId).map((s) => s.trackId));
+		return all.filter((t) => !scored.has(t.id));
+	}
+	// 'review': tracks not confidently sorted onto a mood shelf, excluding manual picks.
+	const moodCatIds = new Set(
+		[...repos.categories.moodCategoryMap(userId).values()].map((c) => c.id)
+	);
+	return all.filter((t) => {
+		const moodAssign = repos.assignments
+			.listByTrack(t.id)
+			.find((a) => moodCatIds.has(a.categoryId));
+		if (moodAssign?.source === 'manual') return false;
+		return !moodAssign || moodAssign.status !== 'confirmed';
+	});
+}
+
+/**
+ * Re-analyze a SCOPE of the library. 'all' is a full rebuild (clears every non-manual
+ * assignment first); 'new' and 'review' touch only their subset and clear each visited
+ * track individually — so re-running the Review pile is fast and never disturbs songs that
+ * are already confidently shelved. Cancellable between tracks via `opts.isCancelled`.
+ */
+export async function analyzeScoped(
+	repos: Repositories,
+	userId: string,
+	scope: AnalyzeScope,
+	opts: ScopedAnalyzeOptions = {}
 ): Promise<AnalyzeStats> {
 	repos.categories.ensureDefaults(userId);
-	repos.assignments.clearGenerated(userId);
+	if (scope === 'all') repos.assignments.clearGenerated(userId);
 
 	const { moodCats, moodCatIds, rulesByCategory } = buildAnalyzeMaps(repos, userId);
+	const tracks = selectScopeTracks(repos, userId, scope);
+	const stats = emptyStats();
 
-	const stats: AnalyzeStats = {
-		scored: 0,
-		sorted: 0,
-		needsReview: 0,
-		unsorted: 0,
-		ruleAssignments: 0
-	};
-
-	for (const track of repos.tracks.listByUser(userId)) {
+	let done = 0;
+	for (const track of tracks) {
+		if (opts.isCancelled?.()) break;
+		if (scope !== 'all') repos.assignments.clearGeneratedForTrack(track.id);
 		await analyzeOneTrack(
 			repos,
 			userId,
@@ -122,9 +181,10 @@ export async function analyzeLibrary(
 			moodCats,
 			moodCatIds,
 			rulesByCategory,
-			model,
+			opts.model,
 			stats
 		);
+		opts.onProgress?.(++done, tracks.length);
 	}
 
 	return stats;
@@ -164,6 +224,38 @@ async function analyzeOneTrack(
 	);
 	stats.scored++;
 
+	assignTrack(
+		repos,
+		userId,
+		track,
+		fused.top,
+		fused.confidence,
+		fused.rationale,
+		moodCats,
+		moodCatIds,
+		rulesByCategory,
+		stats
+	);
+}
+
+/**
+ * Apply a computed mood (top dimension + confidence + rationale) to a track's shelves: a
+ * manual pick always wins; otherwise the mood category (confirmed when confident, else a
+ * Review suggestion); plus any custom-category rules that match. Callers must have cleared
+ * the track's prior generated assignments first (globally, or per-track in scoped runs).
+ */
+function assignTrack(
+	repos: Repositories,
+	userId: string,
+	track: Track,
+	top: MoodDimension | null,
+	confidence: number,
+	rationale: string,
+	moodCats: Map<MoodDimension, Category>,
+	moodCatIds: Set<string>,
+	rulesByCategory: Map<string, Rule[]>,
+	stats: AnalyzeStats
+): void {
 	// Mood assignment — manual pick (survives clearGenerated) wins over the engine.
 	const hasManualMood = repos.assignments
 		.listByTrack(track.id)
@@ -171,16 +263,16 @@ async function analyzeOneTrack(
 
 	if (hasManualMood) {
 		stats.sorted++;
-	} else if (fused.top) {
-		const cat = moodCats.get(fused.top);
+	} else if (top) {
+		const cat = moodCats.get(top);
 		if (cat) {
-			const confident = fused.confidence >= CONFIDENCE_THRESHOLD;
+			const confident = confidence >= CONFIDENCE_THRESHOLD;
 			repos.assignments.upsert(userId, {
 				trackId: track.id,
 				categoryId: cat.id,
 				source: 'signal',
-				confidence: fused.confidence,
-				reason: fused.rationale,
+				confidence,
+				reason: rationale,
 				status: confident ? 'confirmed' : 'suggested'
 			});
 			if (confident) stats.sorted++;
@@ -192,7 +284,7 @@ async function analyzeOneTrack(
 
 	// Custom categories: assign when every rule matches.
 	for (const [categoryId, catRules] of rulesByCategory) {
-		if (catRules.every((r) => ruleMatches(r, track, fused.top))) {
+		if (catRules.every((r) => ruleMatches(r, track, top))) {
 			repos.assignments.upsert(userId, {
 				trackId: track.id,
 				categoryId,
@@ -224,36 +316,52 @@ function buildAnalyzeMaps(repos: Repositories, userId: string) {
 
 /**
  * Incrementally analyze only the tracks that have no mood scores yet — the new-songs
- * inbox. Unlike analyzeLibrary it does NOT clear existing assignments, so sorting a
- * batch of new arrivals never disturbs what's already shelved. Returns stats scoped to
- * the new tracks.
+ * inbox. Does NOT clear existing assignments, so sorting new arrivals never disturbs
+ * what's already shelved. Thin wrapper over `analyzeScoped('new')`.
  */
-export async function analyzeNewTracks(
+export function analyzeNewTracks(
 	repos: Repositories,
 	userId: string,
 	model?: AiModel | null
 ): Promise<AnalyzeStats> {
-	repos.categories.ensureDefaults(userId);
-	const scored = new Set(repos.moodScores.listByUser(userId).map((s) => s.trackId));
-	const { moodCats, moodCatIds, rulesByCategory } = buildAnalyzeMaps(repos, userId);
+	return analyzeScoped(repos, userId, 'new', { model });
+}
 
-	const stats: AnalyzeStats = {
-		scored: 0,
-		sorted: 0,
-		needsReview: 0,
-		unsorted: 0,
-		ruleAssignments: 0
-	};
+/**
+ * Rebuild every assignment from the ALREADY-stored mood scores — no signal recompute, no
+ * AI, no cost, effectively instant. Restores/refreshes shelves after an interrupted run or
+ * a rules/threshold change. Manual picks are preserved (cleared assignments exclude them).
+ */
+export function reshelveFromScores(repos: Repositories, userId: string): AnalyzeStats {
+	repos.categories.ensureDefaults(userId);
+	repos.assignments.clearGenerated(userId);
+	const { moodCats, moodCatIds, rulesByCategory } = buildAnalyzeMaps(repos, userId);
+	const stats = emptyStats();
 	for (const track of repos.tracks.listByUser(userId)) {
-		if (scored.has(track.id)) continue;
-		await analyzeOneTrack(
+		const scores = repos.moodScores.listByTrack(track.id);
+		let top: MoodDimension | null = null;
+		let best = 0;
+		let confidence = 0;
+		let rationale = '';
+		for (const s of scores) {
+			if (s.score > best) {
+				best = s.score;
+				top = s.dimension;
+			}
+			confidence = s.confidence;
+			rationale = s.rationale ?? '';
+		}
+		if (scores.length > 0) stats.scored++;
+		assignTrack(
 			repos,
 			userId,
 			track,
+			top,
+			confidence,
+			rationale,
 			moodCats,
 			moodCatIds,
 			rulesByCategory,
-			model,
 			stats
 		);
 	}

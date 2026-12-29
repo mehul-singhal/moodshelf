@@ -220,5 +220,26 @@ CREATE TABLE settings (
 ALTER TABLE categories ADD COLUMN mood_key TEXT;
 CREATE INDEX idx_categories_mood ON categories(user_id, mood_key);
 `
+	},
+	{
+		id: '0003_analyze_runs',
+		// Durable progress for a full re-analysis. The job writes here as it runs, so any
+		// browser tab (or a reload, or a server-side run) can show live progress by reading
+		// the latest row — progress is no longer trapped inside one HTTP request.
+		sql: `
+CREATE TABLE analyze_runs (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL,
+  done INTEGER NOT NULL DEFAULT 0,
+  total INTEGER NOT NULL DEFAULT 0,
+  model TEXT,
+  error TEXT,
+  started_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  finished_at INTEGER
+);
+CREATE INDEX idx_analyzeruns_user ON analyze_runs(user_id, started_at);
+`
 	}
 ];

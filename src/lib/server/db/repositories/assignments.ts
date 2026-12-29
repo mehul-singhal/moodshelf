@@ -40,6 +40,9 @@ export interface AssignmentsRepository {
 	/** Delete all non-manual assignments for a user, so re-analysis is a clean rebuild
 	 *  that never clobbers the user's own manual choices. */
 	clearGenerated(userId: string): void;
+	/** Same, but for a single track — used by scoped re-analysis so re-scoring one song
+	 *  doesn't leave it on a shelf its mood no longer matches. */
+	clearGeneratedForTrack(trackId: string): void;
 }
 
 export function createAssignmentsRepository(db: DB): AssignmentsRepository {
@@ -59,6 +62,9 @@ export function createAssignmentsRepository(db: DB): AssignmentsRepository {
 	const del = db.prepare('DELETE FROM assignments WHERE track_id = ? AND category_id = ?');
 	const delGenerated = db.prepare(
 		`DELETE FROM assignments WHERE user_id = ? AND source != 'manual'`
+	);
+	const delGeneratedTrack = db.prepare(
+		`DELETE FROM assignments WHERE track_id = ? AND source != 'manual'`
 	);
 
 	return {
@@ -92,6 +98,9 @@ export function createAssignmentsRepository(db: DB): AssignmentsRepository {
 		},
 		clearGenerated(userId) {
 			delGenerated.run(userId);
+		},
+		clearGeneratedForTrack(trackId) {
+			delGeneratedTrack.run(trackId);
 		}
 	};
 }
