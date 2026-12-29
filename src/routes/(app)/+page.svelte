@@ -4,9 +4,9 @@
 	import Button from '#lib/components/Button.svelte';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
-	import type { PageData } from './$types';
+	import type { PageData, ActionData } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data, form }: { data: PageData; form: ActionData } = $props();
 </script>
 
 <svelte:head><title>Library · Moodshelf</title></svelte:head>
@@ -35,6 +35,19 @@
 		{/snippet}
 	</EmptyState>
 {:else}
+	{#if form?.needsConfirm}
+		<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
+		<form class="confirm" method="POST" action="?/analyze" use:enhance>
+			<p>
+				Analyzing with <strong>{form.modelLabel}</strong> will send about
+				<strong>{form.estimate.songs}</strong> songs’ lyrics to your cloud model (~{Math.round(
+					form.estimate.approxTokens / 1000
+				)}k tokens). This uses your API key and costs money at your model’s rate.
+			</p>
+			<input type="hidden" name="confirm" value="true" />
+			<Button type="submit">Analyze anyway</Button>
+		</form>
+	{/if}
 	{#if data.reviewCount > 0 || data.unsortedCount > 0}
 		<a class="banner" href={resolve('/(app)/review')}>
 			<span>
@@ -61,6 +74,23 @@
 		color: var(--ink-soft);
 		margin: var(--space-2) 0 0;
 	}
+	.confirm {
+		background: var(--accent-soft);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-md);
+		padding: var(--space-4);
+		margin-bottom: var(--space-6);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		align-items: flex-start;
+		max-width: 620px;
+	}
+	.confirm p {
+		margin: 0;
+		font-size: var(--text-sm);
+		line-height: 1.6;
+	}
 	.banner {
 		display: flex;
 		align-items: center;
@@ -84,3 +114,4 @@
 		color: var(--accent-ink);
 	}
 </style>
+

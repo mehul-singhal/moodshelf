@@ -16,8 +16,8 @@ beforeEach(() => {
 });
 
 describe('analyzeLibrary', () => {
-	it('scores every track and seeds the six mood categories', () => {
-		const stats = analyzeLibrary(repos, userId);
+	it('scores every track and seeds the six mood categories', async () => {
+		const stats = await analyzeLibrary(repos, userId);
 		expect(stats.scored).toBe(200);
 		const moodCats = repos.categories.moodCategoryMap(userId);
 		expect(moodCats.size).toBe(6);
@@ -25,22 +25,22 @@ describe('analyzeLibrary', () => {
 		expect(repos.moodScores.listByUser(userId).length).toBe(200 * 6);
 	});
 
-	it('most tracks get sorted and the counts add up', () => {
-		const stats = analyzeLibrary(repos, userId);
+	it('most tracks get sorted and the counts add up', async () => {
+		const stats = await analyzeLibrary(repos, userId);
 		expect(stats.sorted + stats.needsReview + stats.unsorted).toBe(200);
 		expect(stats.sorted).toBeGreaterThan(100); // demo tags are strong → mostly confident
 	});
 
-	it('is idempotent — re-running produces the same assignment count', () => {
-		analyzeLibrary(repos, userId);
+	it('is idempotent — re-running produces the same assignment count', async () => {
+		await analyzeLibrary(repos, userId);
 		const first = repos.assignments.listByUser(userId).length;
-		analyzeLibrary(repos, userId);
+		await analyzeLibrary(repos, userId);
 		const second = repos.assignments.listByUser(userId).length;
 		expect(second).toBe(first);
 	});
 
-	it('never overwrites a manual pick (the user always wins)', () => {
-		analyzeLibrary(repos, userId);
+	it('never overwrites a manual pick (the user always wins)', async () => {
+		await analyzeLibrary(repos, userId);
 		const moodCats = repos.categories.moodCategoryMap(userId);
 		const happy = moodCats.get('happy')!;
 		const track = repos.tracks.listByUser(userId)[0];
@@ -53,7 +53,7 @@ describe('analyzeLibrary', () => {
 			status: 'confirmed'
 		});
 
-		analyzeLibrary(repos, userId); // re-analyze
+		await analyzeLibrary(repos, userId); // re-analyze
 		const after = repos.assignments.listByTrack(track.id);
 		const manual = after.find((a) => a.categoryId === happy.id);
 		expect(manual?.source).toBe('manual'); // survived
@@ -62,7 +62,22 @@ describe('analyzeLibrary', () => {
 		expect(moodAssignments).toHaveLength(1);
 	});
 
-	it('assigns a custom category only when ALL its rules match ("Romantic + Hindi")', () => {
+	it('uses an AI model when given and records it on the scores', async () => {
+		const aiModel = {
+			id: 'fake:test', label: 'Fake', kind: 'ollama' as const, paid: false,
+			analyzeLyrics: () => Promise.resolve({ scores: { sad: 0.95 }, reason: 'forced sad' })
+		};
+		await analyzeLibrary(repos, userId, aiModel);
+		// a track with lyrics should carry the model id on its mood scores
+		const withLyrics = repos.tracks
+			.listByUser(userId)
+			.find((t) => repos.lyrics.get(t.identityHash)?.plainText);
+		expect(withLyrics).toBeDefined();
+		const scores = repos.moodScores.listByTrack(withLyrics!.id);
+		expect(scores.every((s) => s.model === 'fake:test')).toBe(true);
+	});
+
+	it('assigns a custom category only when ALL its rules match ("Romantic + Hindi")', async () => {
 		repos.categories.ensureDefaults(userId);
 		const group = repos.categories.listGroups(userId)[0];
 		const cat = repos.categories.create(userId, {
@@ -73,7 +88,7 @@ describe('analyzeLibrary', () => {
 		repos.rules.create(userId, { categoryId: cat.id, field: 'mood', operator: 'equals', value: 'romantic' });
 		repos.rules.create(userId, { categoryId: cat.id, field: 'language', operator: 'equals', value: 'hindi' });
 
-		analyzeLibrary(repos, userId);
+		await analyzeLibrary(repos, userId);
 
 		const members = repos.assignments.listByCategory(cat.id);
 		expect(members.length).toBeGreaterThan(0); // the combo exists in the demo
@@ -84,7 +99,7 @@ describe('analyzeLibrary', () => {
 		}
 	});
 
-	it('does not assign a custom category when a rule matches nothing', () => {
+	it('does not assign a custom category when a rule matches nothing', async () => {
 		repos.categories.ensureDefaults(userId);
 		const group = repos.categories.listGroups(userId)[0];
 		const cat = repos.categories.create(userId, {
@@ -99,7 +114,7 @@ describe('analyzeLibrary', () => {
 			value: 'Nobody Nowhere'
 		});
 
-		analyzeLibrary(repos, userId);
+		await analyzeLibrary(repos, userId);
 		expect(repos.assignments.listByCategory(cat.id)).toHaveLength(0);
 	});
 });

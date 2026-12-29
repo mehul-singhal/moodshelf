@@ -1,7 +1,8 @@
 import type { Actions, PageServerLoad } from './$types';
 import { getLibrary } from '../../lib/server/library';
 import { getRepositories } from '../../lib/server/db';
-import { analyzeLibrary } from '../../lib/server/mood/analyze';
+import { analyzeLibrary, estimateAnalysis } from '../../lib/server/mood/analyze';
+import { getActiveModel } from '../../lib/server/ai/config';
 import { fail } from '@sveltejs/kit';
 
 export const load: PageServerLoad = ({ locals }) => {
@@ -13,9 +14,19 @@ export const load: PageServerLoad = ({ locals }) => {
 };
 
 export const actions: Actions = {
-	analyze: ({ locals }) => {
+	analyze: async ({ request, locals }) => {
 		if (!locals.user) return fail(401);
-		analyzeLibrary(getRepositories(), locals.user.id);
+		const repos = getRepositories();
+		const model = getActiveModel(repos, locals.user.id);
+		const confirmed = (await request.formData()).get('confirm') === 'true';
+
+		// Paid model = the user's money: show an estimate and require one confirmation.
+		if (model?.paid && !confirmed) {
+			const est = estimateAnalysis(repos, locals.user.id);
+			return { needsConfirm: true, estimate: est, modelLabel: model.label };
+		}
+
+		await analyzeLibrary(repos, locals.user.id, model);
 		return { analyzed: true };
 	}
 };

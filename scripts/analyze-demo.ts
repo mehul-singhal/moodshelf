@@ -18,7 +18,7 @@ if (!user) {
 	process.exit(1);
 }
 
-const stats = analyzeLibrary(repos, user.id);
+const stats = await analyzeLibrary(repos, user.id);
 
 console.log(`Analyzed library for user ${user.id} in ${path}`);
 console.log(

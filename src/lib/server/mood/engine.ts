@@ -22,8 +22,16 @@ export function analyzeTrack(
 	ctx: MoodSignalContext,
 	signals: MoodSignalProvider[] = DEFAULT_SIGNALS
 ): FusedMood {
-	const evidence = signals.flatMap((s) => s.evaluate(ctx));
-	return fuseMood(evidence);
+	return fuseMood(collectEvidence(ctx, signals));
+}
+
+/** Just the (synchronous) signal evidence, so callers can mix in async AI evidence
+ *  before fusing. */
+export function collectEvidence(
+	ctx: MoodSignalContext,
+	signals: MoodSignalProvider[] = DEFAULT_SIGNALS
+) {
+	return signals.flatMap((s) => s.evaluate(ctx));
 }
 
 export { fuseMood, CONFIDENCE_THRESHOLD } from './fuse';

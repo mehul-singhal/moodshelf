@@ -2,7 +2,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { fail } from '@sveltejs/kit';
 import { getRepositories } from '../../../lib/server/db';
 import { getCategories, createCustomCategory } from '../../../lib/server/library';
-import { analyzeLibrary } from '../../../lib/server/mood/analyze';
+import { applyCustomRules } from '../../../lib/server/mood/analyze';
 import { MOODS, type MoodDimension } from '../../../lib/moods';
 
 const MOOD_KEYS = new Set(MOODS.map((m) => m.key));
@@ -33,7 +33,7 @@ export const actions: Actions = {
 			mood: mood as MoodDimension,
 			language: language || null
 		});
-		analyzeLibrary(repos, locals.user.id); // populate the new category
+		applyCustomRules(repos, locals.user.id); // populate it from existing scores (no cost)
 		return { created: true };
 	}
 };

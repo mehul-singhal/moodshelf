@@ -1,8 +1,10 @@
 import { MOODS, type MoodDimension } from '../../moods';
 import type { Repositories } from '../db/repositories';
 import type { Rule, RuleField, Track } from '../db/schema';
-import { analyzeTrack } from './engine';
-import { CONFIDENCE_THRESHOLD } from './fuse';
+import { collectEvidence } from './engine';
+import { fuseMood, CONFIDENCE_THRESHOLD } from './fuse';
+import { aiMoodEvidence } from '../ai/evidence';
+import type { AiModel } from '../ai/types';
 import type { MoodSignalContext } from './types';
 
 export interface AnalyzeStats {
@@ -14,6 +16,24 @@ export interface AnalyzeStats {
 	/** No signal had any opinion → Unsorted. */
 	unsorted: number;
 	ruleAssignments: number;
+}
+
+/** A rough estimate of a paid-model run, for the "costs money" confirmation. */
+export interface AnalysisEstimate {
+	/** Songs whose lyrics would be sent to the model (instrumentals/no-lyrics skipped). */
+	songs: number;
+	approxTokens: number;
+}
+
+/** How many songs a model would actually read (lyrics present, not instrumental). */
+export function estimateAnalysis(repos: Repositories, userId: string): AnalysisEstimate {
+	let songs = 0;
+	for (const t of repos.tracks.listByUser(userId)) {
+		const lyr = repos.lyrics.get(t.identityHash);
+		if (lyr?.plainText && !lyr.instrumental) songs++;
+	}
+	// ~900 tokens/song (prompt + lyrics + JSON reply) — a deliberate over-estimate.
+	return { songs, approxTokens: songs * 900 };
 }
 
 function extractTags(payload: unknown): string[] {
@@ -71,8 +91,16 @@ function describeRules(rules: Rule[]): string {
  *
  * Idempotent: non-manual assignments are cleared first, then rebuilt, so re-running
  * converges and never clobbers the user's own choices.
+ *
+ * `model` is optional: when an AI model is active it reads the lyrics and adds a
+ * strong extra signal. Async because AI calls are; with no model it's effectively
+ * synchronous (awaits nothing) and produces the same result as before.
  */
-export function analyzeLibrary(repos: Repositories, userId: string): AnalyzeStats {
+export async function analyzeLibrary(
+	repos: Repositories,
+	userId: string,
+	model?: AiModel | null
+): Promise<AnalyzeStats> {
 	repos.categories.ensureDefaults(userId);
 	repos.assignments.clearGenerated(userId);
 
@@ -88,7 +116,10 @@ export function analyzeLibrary(repos: Repositories, userId: string): AnalyzeStat
 	const stats: AnalyzeStats = { scored: 0, sorted: 0, needsReview: 0, unsorted: 0, ruleAssignments: 0 };
 
 	for (const track of repos.tracks.listByUser(userId)) {
-		const fused = analyzeTrack(buildContext(repos, track));
+		const ctx = buildContext(repos, track);
+		const evidence = collectEvidence(ctx);
+		if (model) evidence.push(...(await aiMoodEvidence(model, ctx)));
+		const fused = fuseMood(evidence);
 
 		repos.moodScores.setForTrack(
 			userId,
@@ -99,7 +130,7 @@ export function analyzeLibrary(repos: Repositories, userId: string): AnalyzeStat
 				confidence: fused.confidence,
 				rationale: fused.rationale,
 				contributingSignals: fused.contributing,
-				model: null
+				model: model?.id ?? null
 			}))
 		);
 		stats.scored++;
@@ -147,4 +178,47 @@ export function analyzeLibrary(repos: Repositories, userId: string): AnalyzeStat
 	}
 
 	return stats;
+}
+
+/**
+ * Re-evaluate custom-category rules against the ALREADY-computed mood scores and add
+ * matching assignments. Cheap and side-effect-light: no engine run, no AI, no cost —
+ * used when the user creates a new category so it fills immediately without a paid
+ * re-analysis. A track's top mood is read from its stored mood_scores.
+ */
+export function applyCustomRules(repos: Repositories, userId: string): number {
+	const rulesByCategory = new Map<string, Rule[]>();
+	for (const r of repos.rules.listByUser(userId)) {
+		const list = rulesByCategory.get(r.categoryId) ?? [];
+		list.push(r);
+		rulesByCategory.set(r.categoryId, list);
+	}
+	if (rulesByCategory.size === 0) return 0;
+
+	let applied = 0;
+	for (const track of repos.tracks.listByUser(userId)) {
+		// Top mood = highest-scoring dimension in the stored scores (null if none > 0).
+		let top: MoodDimension | null = null;
+		let best = 0;
+		for (const s of repos.moodScores.listByTrack(track.id)) {
+			if (s.score > best) {
+				best = s.score;
+				top = s.dimension;
+			}
+		}
+		for (const [categoryId, catRules] of rulesByCategory) {
+			if (catRules.every((r) => ruleMatches(r, track, top))) {
+				repos.assignments.upsert(userId, {
+					trackId: track.id,
+					categoryId,
+					source: 'rule',
+					confidence: null,
+					reason: describeRules(catRules),
+					status: 'confirmed'
+				});
+				applied++;
+			}
+		}
+	}
+	return applied;
 }
