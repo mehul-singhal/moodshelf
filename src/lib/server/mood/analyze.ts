@@ -1,6 +1,6 @@
 import { MOODS, type MoodDimension } from '../../moods';
 import type { Repositories } from '../db/repositories';
-import type { Rule, RuleField, Track } from '../db/schema';
+import type { Category, Rule, RuleField, Track } from '../db/schema';
 import { collectEvidence } from './engine';
 import { fuseMood, CONFIDENCE_THRESHOLD } from './fuse';
 import { aiMoodEvidence } from '../ai/evidence';
@@ -104,6 +104,98 @@ export async function analyzeLibrary(
 	repos.categories.ensureDefaults(userId);
 	repos.assignments.clearGenerated(userId);
 
+	const { moodCats, moodCatIds, rulesByCategory } = buildAnalyzeMaps(repos, userId);
+
+	const stats: AnalyzeStats = { scored: 0, sorted: 0, needsReview: 0, unsorted: 0, ruleAssignments: 0 };
+
+	for (const track of repos.tracks.listByUser(userId)) {
+		await analyzeOneTrack(repos, userId, track, moodCats, moodCatIds, rulesByCategory, model, stats);
+	}
+
+	return stats;
+}
+
+/**
+ * Score a single track and (re)build its assignments. Shared by the full re-analysis and
+ * the incremental new-songs pass. A manual mood pick always wins; otherwise the fused top
+ * mood is applied (confirmed when confident, else a Review suggestion); no signal → Unsorted.
+ */
+async function analyzeOneTrack(
+	repos: Repositories,
+	userId: string,
+	track: Track,
+	moodCats: Map<MoodDimension, Category>,
+	moodCatIds: Set<string>,
+	rulesByCategory: Map<string, Rule[]>,
+	model: AiModel | null | undefined,
+	stats: AnalyzeStats
+): Promise<void> {
+	const ctx = buildContext(repos, track);
+	const evidence = collectEvidence(ctx);
+	if (model) evidence.push(...(await aiMoodEvidence(model, ctx)));
+	const fused = fuseMood(evidence);
+
+	repos.moodScores.setForTrack(
+		userId,
+		track.id,
+		MOODS.map((m) => ({
+			dimension: m.key,
+			score: fused.scores[m.key],
+			confidence: fused.confidence,
+			rationale: fused.rationale,
+			contributingSignals: fused.contributing,
+			model: model?.id ?? null
+		}))
+	);
+	stats.scored++;
+
+	// Mood assignment — manual pick (survives clearGenerated) wins over the engine.
+	const hasManualMood = repos.assignments
+		.listByTrack(track.id)
+		.some((a) => a.source === 'manual' && moodCatIds.has(a.categoryId));
+
+	if (hasManualMood) {
+		stats.sorted++;
+	} else if (fused.top) {
+		const cat = moodCats.get(fused.top);
+		if (cat) {
+			const confident = fused.confidence >= CONFIDENCE_THRESHOLD;
+			repos.assignments.upsert(userId, {
+				trackId: track.id,
+				categoryId: cat.id,
+				source: 'signal',
+				confidence: fused.confidence,
+				reason: fused.rationale,
+				status: confident ? 'confirmed' : 'suggested'
+			});
+			if (confident) stats.sorted++;
+			else stats.needsReview++;
+		}
+	} else {
+		stats.unsorted++;
+	}
+
+	// Custom categories: assign when every rule matches.
+	for (const [categoryId, catRules] of rulesByCategory) {
+		if (catRules.every((r) => ruleMatches(r, track, fused.top))) {
+			repos.assignments.upsert(userId, {
+				trackId: track.id,
+				categoryId,
+				source: 'rule',
+				confidence: null,
+				reason: describeRules(catRules),
+				status: 'confirmed'
+			});
+			stats.ruleAssignments++;
+		}
+	}
+}
+
+/**
+ * Build the per-user maps the analyzer needs: dimension→category, the set of mood
+ * category ids, and rules grouped by custom category.
+ */
+function buildAnalyzeMaps(repos: Repositories, userId: string) {
 	const moodCats = repos.categories.moodCategoryMap(userId);
 	const moodCatIds = new Set([...moodCats.values()].map((c) => c.id));
 	const rulesByCategory = new Map<string, Rule[]>();
@@ -112,71 +204,29 @@ export async function analyzeLibrary(
 		list.push(r);
 		rulesByCategory.set(r.categoryId, list);
 	}
+	return { moodCats, moodCatIds, rulesByCategory };
+}
+
+/**
+ * Incrementally analyze only the tracks that have no mood scores yet — the new-songs
+ * inbox. Unlike analyzeLibrary it does NOT clear existing assignments, so sorting a
+ * batch of new arrivals never disturbs what's already shelved. Returns stats scoped to
+ * the new tracks.
+ */
+export async function analyzeNewTracks(
+	repos: Repositories,
+	userId: string,
+	model?: AiModel | null
+): Promise<AnalyzeStats> {
+	repos.categories.ensureDefaults(userId);
+	const scored = new Set(repos.moodScores.listByUser(userId).map((s) => s.trackId));
+	const { moodCats, moodCatIds, rulesByCategory } = buildAnalyzeMaps(repos, userId);
 
 	const stats: AnalyzeStats = { scored: 0, sorted: 0, needsReview: 0, unsorted: 0, ruleAssignments: 0 };
-
 	for (const track of repos.tracks.listByUser(userId)) {
-		const ctx = buildContext(repos, track);
-		const evidence = collectEvidence(ctx);
-		if (model) evidence.push(...(await aiMoodEvidence(model, ctx)));
-		const fused = fuseMood(evidence);
-
-		repos.moodScores.setForTrack(
-			userId,
-			track.id,
-			MOODS.map((m) => ({
-				dimension: m.key,
-				score: fused.scores[m.key],
-				confidence: fused.confidence,
-				rationale: fused.rationale,
-				contributingSignals: fused.contributing,
-				model: model?.id ?? null
-			}))
-		);
-		stats.scored++;
-
-		// Mood assignment — manual pick (survives clearGenerated) wins over the engine.
-		const hasManualMood = repos.assignments
-			.listByTrack(track.id)
-			.some((a) => a.source === 'manual' && moodCatIds.has(a.categoryId));
-
-		if (hasManualMood) {
-			stats.sorted++;
-		} else if (fused.top) {
-			const cat = moodCats.get(fused.top);
-			if (cat) {
-				const confident = fused.confidence >= CONFIDENCE_THRESHOLD;
-				repos.assignments.upsert(userId, {
-					trackId: track.id,
-					categoryId: cat.id,
-					source: 'signal',
-					confidence: fused.confidence,
-					reason: fused.rationale,
-					status: confident ? 'confirmed' : 'suggested'
-				});
-				if (confident) stats.sorted++;
-				else stats.needsReview++;
-			}
-		} else {
-			stats.unsorted++;
-		}
-
-		// Custom categories: assign when every rule matches.
-		for (const [categoryId, catRules] of rulesByCategory) {
-			if (catRules.every((r) => ruleMatches(r, track, fused.top))) {
-				repos.assignments.upsert(userId, {
-					trackId: track.id,
-					categoryId,
-					source: 'rule',
-					confidence: null,
-					reason: describeRules(catRules),
-					status: 'confirmed'
-				});
-				stats.ruleAssignments++;
-			}
-		}
+		if (scored.has(track.id)) continue;
+		await analyzeOneTrack(repos, userId, track, moodCats, moodCatIds, rulesByCategory, model, stats);
 	}
-
 	return stats;
 }
 

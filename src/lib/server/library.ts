@@ -280,3 +280,20 @@ export function createCustomCategory(
 	}
 	return cat.id;
 }
+
+export interface InboxTrackView {
+	id: string;
+	title: string;
+	artist: string;
+	album: string | null;
+	genre: string | null;
+}
+
+/** New songs that haven't been through the mood engine yet (no scores) — the inbox. */
+export function getInbox(repos: Repositories, userId: string): InboxTrackView[] {
+	const scored = new Set(repos.moodScores.listByUser(userId).map((s) => s.trackId));
+	return repos.tracks
+		.listByUser(userId)
+		.filter((t) => !scored.has(t.id))
+		.map((t) => ({ id: t.id, title: t.title, artist: t.artist, album: t.album, genre: t.genre }));
+}

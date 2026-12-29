@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { openDatabase, type DB } from '../db/connection';
 import { createRepositories, type Repositories } from '../db/repositories';
 import { seedDemoLibrary } from '../providers/demo/seed';
-import { analyzeLibrary } from './analyze';
+import { analyzeLibrary, analyzeNewTracks } from './analyze';
 
 let db: DB;
 let repos: Repositories;
@@ -116,5 +116,45 @@ describe('analyzeLibrary', () => {
 
 		await analyzeLibrary(repos, userId);
 		expect(repos.assignments.listByCategory(cat.id)).toHaveLength(0);
+	});
+});
+
+describe('analyzeNewTracks (inbox)', () => {
+	it('scores only the new tracks and leaves existing assignments intact', async () => {
+		await analyzeLibrary(repos, userId);
+		const scoredBefore = new Set(repos.moodScores.listByUser(userId).map((s) => s.trackId)).size;
+		const assignmentsBefore = repos.assignments.listByUser(userId).length;
+
+		// Add a new, clearly-happy track (with a crowd-tag signal) — not yet analyzed.
+		const connectionId = repos.connections.listByUser(userId)[0].id;
+		const [fresh] = repos.tracks.insertMany(userId, [
+			{
+				connectionId,
+				providerTrackId: 'new-1',
+				title: 'Sunbeam',
+				artist: 'Tester',
+				identityHash: 'hash-new-1'
+			}
+		]);
+		repos.signals.upsert(userId, {
+			trackId: fresh.id,
+			kind: 'crowd_tags',
+			payload: { tags: ['feel-good', 'upbeat'] }
+		});
+
+		const stats = await analyzeNewTracks(repos, userId);
+		expect(stats.scored).toBe(1); // only the new one was analyzed
+
+		const scoredAfter = new Set(repos.moodScores.listByUser(userId).map((s) => s.trackId)).size;
+		expect(scoredAfter).toBe(scoredBefore + 1);
+		// Existing assignments weren't cleared/rebuilt; the new track only added to the total.
+		expect(repos.assignments.listByUser(userId).length).toBeGreaterThanOrEqual(assignmentsBefore);
+		expect(repos.moodScores.listByTrack(fresh.id).length).toBe(6);
+	});
+
+	it('is a no-op when the inbox is empty', async () => {
+		await analyzeLibrary(repos, userId);
+		const stats = await analyzeNewTracks(repos, userId);
+		expect(stats.scored).toBe(0);
 	});
 });
