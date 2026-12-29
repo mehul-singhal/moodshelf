@@ -8,6 +8,7 @@ import { createMoodScoresRepository, type MoodScoresRepository } from './moodSco
 import { createCategoriesRepository, type CategoriesRepository } from './categories';
 import { createRulesRepository, type RulesRepository } from './rules';
 import { createAssignmentsRepository, type AssignmentsRepository } from './assignments';
+import { createSettingsRepository, type SettingsRepository } from './settings';
 
 /**
  * The repository layer is the single seam between the app and the database.
@@ -24,6 +25,7 @@ export interface Repositories {
 	categories: CategoriesRepository;
 	rules: RulesRepository;
 	assignments: AssignmentsRepository;
+	settings: SettingsRepository;
 }
 
 export function createRepositories(db: DB): Repositories {
@@ -36,7 +38,8 @@ export function createRepositories(db: DB): Repositories {
 		moodScores: createMoodScoresRepository(db),
 		categories: createCategoriesRepository(db),
 		rules: createRulesRepository(db),
-		assignments: createAssignmentsRepository(db)
+		assignments: createAssignmentsRepository(db),
+		settings: createSettingsRepository(db)
 	};
 }
 
@@ -49,5 +52,6 @@ export type {
 	MoodScoresRepository,
 	CategoriesRepository,
 	RulesRepository,
-	AssignmentsRepository
+	AssignmentsRepository,
+	SettingsRepository
 };

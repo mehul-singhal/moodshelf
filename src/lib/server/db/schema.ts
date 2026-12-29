@@ -8,7 +8,7 @@ export type { MoodDimension } from '../../moods';
 export type ProviderType = 'demo' | 'mac' | 'apple_api' | 'ytmusic_local' | 'spotify';
 
 /** Where a signal's evidence came from. */
-export type SignalKind = 'lyrics' | 'crowd_tags' | 'genre_map' | 'behavior';
+export type SignalKind = 'lyrics' | 'crowd_tags' | 'genre_map' | 'behavior' | 'ai';
 
 /** How a category assignment was produced. */
 export type AssignmentSource = 'manual' | 'rule' | 'signal' | 'ai';
