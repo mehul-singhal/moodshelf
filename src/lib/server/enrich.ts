@@ -16,6 +16,10 @@ export interface EnrichOptions {
 	limit?: number;
 	/** Process this many tracks in parallel — kept small to be polite to the APIs. */
 	concurrency?: number;
+	/** Pause between batches (ms) so sustained runs don't trip the lyrics host's rate
+	 *  limiter. Without this, large libraries get throttled and tracks are silently
+	 *  deferred (they retry on the next run, but the first pass looks falsely complete). */
+	delayMs?: number;
 }
 
 /**
@@ -31,7 +35,8 @@ export async function* enrichLibrary(
 	userId: string,
 	opts: EnrichOptions = {}
 ): AsyncGenerator<EnrichProgress> {
-	const concurrency = Math.max(1, Math.min(opts.concurrency ?? 4, 8));
+	const concurrency = Math.max(1, Math.min(opts.concurrency ?? 2, 8));
+	const delayMs = Math.max(0, opts.delayMs ?? 200);
 	const withTags = !!opts.lastfmKey;
 
 	// Which tracks still need work? (missing lyrics, or missing tags when a key is set)
@@ -94,6 +99,9 @@ export async function* enrichLibrary(
 		);
 		progress.done = Math.min(i + concurrency, queue.length);
 		yield progress;
+		if (delayMs > 0 && i + concurrency < queue.length) {
+			await new Promise((r) => setTimeout(r, delayMs));
+		}
 	}
 }
 

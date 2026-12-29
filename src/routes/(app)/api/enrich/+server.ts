@@ -3,6 +3,7 @@ import { error } from '@sveltejs/kit';
 import { getRepositories } from '../../../../lib/server/db';
 import { enrichLibrary } from '../../../../lib/server/enrich';
 import { analyzeLibrary } from '../../../../lib/server/mood/analyze';
+import { getActiveModel } from '../../../../lib/server/ai/config';
 
 /**
  * Streams enrichment progress as NDJSON: LRCLIB lyrics (+ Last.fm tags when a key is
@@ -26,7 +27,7 @@ export const POST: RequestHandler = ({ locals }) => {
 					send({ phase: 'enrich', ...p });
 				}
 				send({ phase: 'analyzing' });
-				await analyzeLibrary(repos, userId);
+				await analyzeLibrary(repos, userId, getActiveModel(repos, userId));
 				send({ phase: 'done', ...last });
 			} catch (e) {
 				send({ phase: 'error', error: e instanceof Error ? e.message : 'enrichment failed' });
