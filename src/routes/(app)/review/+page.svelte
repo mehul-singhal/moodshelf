@@ -12,7 +12,10 @@
 
 <header class="head">
 	<h1>Review</h1>
-	<p>Songs the engine wasn’t sure about. Your choice always wins — pick a mood or leave it.</p>
+	<p>
+		{#if data.total > 0}<strong>{data.total.toLocaleString()}</strong> songs the engine wasn’t sure about.{:else}Songs
+			the engine wasn’t sure about.{/if} Your choice always wins — pick a mood or leave it.
+	</p>
 </header>
 
 {#if !data.seeded}
@@ -77,6 +80,15 @@
 			</article>
 		{/each}
 	</div>
+	{#if data.shown < data.total}
+		<div class="more">
+			<span>Showing {data.shown.toLocaleString()} of {data.total.toLocaleString()}.</span>
+			<form method="GET" class="moreform">
+				<input type="hidden" name="show" value={data.shown + 200} />
+				<button class="loadmore" type="submit">Show more</button>
+			</form>
+		</div>
+	{/if}
 {/if}
 
 <style>
@@ -95,6 +107,26 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
+	}
+	.more {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		justify-content: center;
+		margin-top: var(--space-5);
+		font-size: var(--text-sm);
+		color: var(--ink-soft);
+	}
+	.loadmore {
+		font: inherit;
+		font-weight: 600;
+		color: var(--accent-ink);
+		text-decoration: none;
+		background: var(--bg-raised);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-pill);
+		padding: 6px 16px;
+		cursor: pointer;
 	}
 	.item {
 		display: flex;

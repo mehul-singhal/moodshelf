@@ -149,17 +149,24 @@ export interface ReviewItem {
 }
 
 /** Tracks that need a human: a low-confidence suggestion, or no signal at all. */
-export function getReview(repos: Repositories, userId: string, limit = 60): ReviewItem[] {
+export function getReview(
+	repos: Repositories,
+	userId: string,
+	limit = 100
+): { items: ReviewItem[]; total: number } {
 	const { dimById } = moodCategoryIndex(repos, userId);
 	const assignments = repos.assignments.listByUser(userId);
 	const moodByTrack = new Map<string, Assignment>();
 	for (const a of assignments) if (dimById.has(a.categoryId)) moodByTrack.set(a.trackId, a);
 
 	const items: ReviewItem[] = [];
+	let total = 0;
 	for (const t of repos.tracks.listByUser(userId)) {
 		const a = moodByTrack.get(t.id);
 		const needs = !a || a.status === 'suggested' || a.status === 'rejected';
 		if (!needs) continue;
+		total++;
+		if (items.length >= limit) continue;
 
 		const scores = repos.moodScores.listByTrack(t.id);
 		const options: ReviewOption[] = scores
@@ -184,9 +191,8 @@ export function getReview(repos: Repositories, userId: string, limit = 60): Revi
 			suggestedConfidence: suggestedMood ? (a?.confidence ?? null) : null,
 			options
 		});
-		if (items.length >= limit) break;
 	}
-	return items;
+	return { items, total };
 }
 
 /**

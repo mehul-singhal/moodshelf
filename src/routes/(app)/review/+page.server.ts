@@ -6,11 +6,14 @@ import { MOODS, type MoodDimension } from '../../../lib/moods';
 
 const MOOD_KEYS = new Set(MOODS.map((m) => m.key));
 
-export const load: PageServerLoad = ({ locals }) => {
-	if (!locals.user) return { seeded: false, items: [], moods: MOODS };
+export const load: PageServerLoad = ({ locals, url }) => {
+	if (!locals.user) return { seeded: false, items: [], total: 0, shown: 0, moods: MOODS };
 	const repos = getRepositories();
 	const analyzed = repos.moodScores.listByUser(locals.user.id).length > 0;
-	return { seeded: analyzed, items: getReview(repos, locals.user.id), moods: MOODS };
+	const requested = Number(url.searchParams.get('show'));
+	const show = Number.isFinite(requested) && requested > 0 ? Math.min(requested, 2000) : 100;
+	const { items, total } = getReview(repos, locals.user.id, show);
+	return { seeded: analyzed, items, total, shown: items.length, moods: MOODS };
 };
 
 export const actions: Actions = {
