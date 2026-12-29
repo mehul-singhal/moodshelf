@@ -5,8 +5,10 @@ import type { FusedMood, MoodEvidence } from './types';
 const DIMS: MoodDimension[] = MOODS.map((m) => m.key);
 
 /** At or above this confidence, an assignment is auto-applied; below it, the track
- *  goes to Review for a human. Tuned so a single weak signal lands in Review. */
-export const CONFIDENCE_THRESHOLD = 0.5;
+ *  goes to Review for a human. Tuned for the 12-mood taxonomy: scores spread across more
+ *  dimensions, so a clear top mood lands lower than it did with 6 moods — 0.45 keeps a
+ *  decisive winner out of Review while genuine near-ties (≤0.44) still ask for a human. */
+export const CONFIDENCE_THRESHOLD = 0.45;
 
 function round2(n: number): number {
 	return Math.round(n * 100) / 100;
