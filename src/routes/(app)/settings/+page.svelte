@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import LocalAiPanel from '#lib/components/LocalAiPanel.svelte';
+	import EnrichPanel from '#lib/components/EnrichPanel.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import { enhance } from '$app/forms';
 	import type { PageData, ActionData } from './$types';
@@ -81,6 +82,10 @@
 		<p class="muted">No sources available here. Run <code>npm run seed:demo</code> to load the demo library.</p>
 	{/if}
 </section>
+
+{#if data.seeded}
+	<EnrichPanel hasLastfmKey={data.hasLastfmKey} enrichable={data.enrichable} {form} />
+{/if}
 
 <style>
 	.head {

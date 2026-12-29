@@ -6,11 +6,13 @@ import { getAiConfig, setAiConfig } from '../../../lib/server/ai/config';
 import { validateOpenAiKey } from '../../../lib/server/ai/openai';
 import { availableSources, makeProvider, syncProvider } from '../../../lib/server/sync';
 import { analyzeNewTracks } from '../../../lib/server/mood/analyze';
+import { enrichableCount } from '../../../lib/server/enrich';
+import { validateLastfmKey } from '../../../lib/server/tags/lastfm';
 import type { ProviderType } from '../../../lib/server/db/schema';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) {
-		return { seeded: false, trackCount: 0, connections: [], sources: [], ai: null };
+		return { seeded: false, trackCount: 0, connections: [], sources: [], ai: null, hasLastfmKey: false, enrichable: 0 };
 	}
 	const repos = getRepositories();
 	const userId = locals.user.id;
@@ -30,12 +32,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const connectedTypes = new Set(connections.map((c) => c.providerType));
 	const sources = availableSources().filter((s) => !connectedTypes.has(s.type));
 
+	const hasLastfmKey = !!repos.settings.get(userId, 'lastfm_api_key');
+
 	return {
 		seeded: true,
 		trackCount: repos.tracks.countByUser(userId),
 		connections,
 		sources,
-		ai: await getAiOverview(repos, userId)
+		ai: await getAiOverview(repos, userId),
+		hasLastfmKey,
+		enrichable: enrichableCount(repos, userId, hasLastfmKey)
 	};
 };
 
@@ -69,6 +75,22 @@ export const actions: Actions = {
 		if (!locals.user) return fail(401);
 		const type = str(await request.formData(), 'type') as ProviderType;
 		return runSync(locals.user.id, type);
+	},
+
+	verifyLastfm: async ({ request, locals }) => {
+		if (!locals.user) return fail(401);
+		const key = str(await request.formData(), 'apiKey');
+		if (!key) return fail(400, { lastfmError: 'Paste your Last.fm API key.' });
+		const result = await validateLastfmKey(key);
+		if (!result.ok) return fail(400, { lastfmError: result.error });
+		getRepositories().settings.set(locals.user.id, 'lastfm_api_key', key);
+		return { lastfmOk: true };
+	},
+
+	removeLastfm: ({ locals }) => {
+		if (!locals.user) return fail(401);
+		getRepositories().settings.remove(locals.user.id, 'lastfm_api_key');
+		return { lastfmRemoved: true };
 	},
 
 	useLocal: async ({ request, locals }) => {

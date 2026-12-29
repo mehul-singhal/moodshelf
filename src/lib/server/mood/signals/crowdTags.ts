@@ -2,43 +2,102 @@ import type { MoodDimension } from '../../../moods';
 import type { MoodEvidence, MoodSignalProvider } from '../types';
 
 /**
- * Crowd tags → mood. These come from how thousands of real listeners labeled a
- * song (Last.fm in the real adapter; invented for the demo), so they're one of the
- * strongest signals we have — each matched tag adds a solid chunk of weight.
+ * Crowd tags → mood. These come from how thousands of real listeners labeled a song
+ * (Last.fm in the real adapter; invented for the demo), so they're one of the strongest
+ * signals we have. Last.fm tags are freeform, so we match a broad lexicon both exactly
+ * and by substring ("chillout" → chill, "melancholic" → sad, "feel good" → happy).
  */
 const TAG_MOODS: Record<string, MoodDimension> = {
+	// happy
 	'feel-good': 'happy',
+	'feel good': 'happy',
+	feelgood: 'happy',
+	happy: 'happy',
 	upbeat: 'happy',
+	joyful: 'happy',
+	cheerful: 'happy',
 	sunny: 'happy',
-	dance: 'happy',
+	uplifting: 'happy',
+	fun: 'happy',
+	summer: 'happy',
+	// chill
 	chill: 'chill',
+	chillout: 'chill',
 	mellow: 'chill',
+	relaxing: 'chill',
+	relax: 'chill',
+	'laid-back': 'chill',
+	'laid back': 'chill',
+	smooth: 'chill',
+	lounge: 'chill',
 	'late-night': 'chill',
-	study: 'chill',
+	'late night': 'chill',
+	soothing: 'chill',
+	// sad
 	melancholy: 'sad',
+	melancholic: 'sad',
 	heartbreak: 'sad',
-	rainy: 'sad',
+	heartbreaking: 'sad',
+	sad: 'sad',
+	sadness: 'sad',
 	emotional: 'sad',
+	rainy: 'sad',
+	lonely: 'sad',
+	depressing: 'sad',
+	breakup: 'sad',
+	bittersweet: 'sad',
+	// romantic
 	romantic: 'romantic',
 	love: 'romantic',
+	'love song': 'romantic',
 	'slow-dance': 'romantic',
+	'slow dance': 'romantic',
+	sensual: 'romantic',
+	sexy: 'romantic',
 	wedding: 'romantic',
+	intimate: 'romantic',
+	// energetic
+	energetic: 'energetic',
+	energy: 'energetic',
 	workout: 'energetic',
-	hype: 'energetic',
 	gym: 'energetic',
+	hype: 'energetic',
 	party: 'energetic',
+	dance: 'energetic',
+	banger: 'energetic',
+	aggressive: 'energetic',
+	intense: 'energetic',
+	// focus
 	focus: 'focus',
 	'deep-work': 'focus',
+	'deep work': 'focus',
+	concentration: 'focus',
+	instrumental: 'focus',
+	ambient: 'focus',
 	calm: 'focus',
-	instrumental: 'focus'
+	meditative: 'focus',
+	peaceful: 'focus'
 };
+
+const KEYS = Object.keys(TAG_MOODS);
+
+/** Map one freeform tag to a mood: exact match first, then substring either direction. */
+function moodForTag(raw: string): MoodDimension | null {
+	const tag = raw.toLowerCase().trim().replace(/\s+/g, ' ');
+	if (!tag) return null;
+	if (TAG_MOODS[tag]) return TAG_MOODS[tag];
+	for (const key of KEYS) {
+		if (tag.includes(key) || key.includes(tag)) return TAG_MOODS[key];
+	}
+	return null;
+}
 
 export const crowdTagsSignal: MoodSignalProvider = {
 	kind: 'crowd_tags',
 	evaluate({ tags }) {
 		const matched = new Map<MoodDimension, string[]>();
 		for (const raw of tags) {
-			const dim = TAG_MOODS[raw.toLowerCase().trim()];
+			const dim = moodForTag(raw);
 			if (!dim) continue;
 			const list = matched.get(dim) ?? [];
 			list.push(raw);
