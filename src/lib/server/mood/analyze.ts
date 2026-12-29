@@ -1,0 +1,150 @@
+import { MOODS, type MoodDimension } from '../../moods';
+import type { Repositories } from '../db/repositories';
+import type { Rule, RuleField, Track } from '../db/schema';
+import { analyzeTrack } from './engine';
+import { CONFIDENCE_THRESHOLD } from './fuse';
+import type { MoodSignalContext } from './types';
+
+export interface AnalyzeStats {
+	scored: number;
+	/** Mood assigned with confidence ≥ threshold (or a manual pick). */
+	sorted: number;
+	/** Top mood found but confidence below threshold → goes to Review. */
+	needsReview: number;
+	/** No signal had any opinion → Unsorted. */
+	unsorted: number;
+	ruleAssignments: number;
+}
+
+function extractTags(payload: unknown): string[] {
+	if (payload && typeof payload === 'object' && 'tags' in payload) {
+		const t = payload.tags;
+		if (Array.isArray(t)) return t.filter((x): x is string => typeof x === 'string');
+	}
+	return [];
+}
+
+function buildContext(repos: Repositories, track: Track): MoodSignalContext {
+	const tagSignal = repos.signals.listByTrack(track.id).find((s) => s.kind === 'crowd_tags');
+	const lyrics = repos.lyrics.get(track.identityHash);
+	return {
+		track,
+		tags: extractTags(tagSignal?.payload),
+		lyrics: lyrics?.plainText ?? null,
+		lyricsStatus: lyrics?.status ?? null,
+		instrumental: lyrics?.instrumental ?? false
+	};
+}
+
+function fieldValue(field: RuleField, track: Track, topMood: MoodDimension | null): string | null {
+	switch (field) {
+		case 'mood':
+			return topMood;
+		case 'language':
+			return track.language;
+		case 'genre':
+			return track.genre;
+		case 'artist':
+			return track.artist;
+	}
+}
+
+function ruleMatches(rule: Rule, track: Track, topMood: MoodDimension | null): boolean {
+	const actual = fieldValue(rule.field, track, topMood);
+	if (actual == null) return false;
+	const a = actual.toLowerCase();
+	const v = rule.value.toLowerCase();
+	return rule.operator === 'equals' ? a === v : a.includes(v);
+}
+
+function describeRules(rules: Rule[]): string {
+	return rules.map((r) => `${r.field} ${r.operator} ${r.value}`).join(' and ');
+}
+
+/**
+ * Score the whole library and (re)build its category assignments.
+ *
+ * Precedence: a track's MANUAL mood pick always wins; otherwise the engine's fused
+ * top mood is applied (confirmed when confident, else left as a suggestion for
+ * Review); tracks with no signal at all stay Unsorted. Custom categories get a
+ * rule assignment when ALL their rules match (that's how "Chill + Hindi" works).
+ *
+ * Idempotent: non-manual assignments are cleared first, then rebuilt, so re-running
+ * converges and never clobbers the user's own choices.
+ */
+export function analyzeLibrary(repos: Repositories, userId: string): AnalyzeStats {
+	repos.categories.ensureDefaults(userId);
+	repos.assignments.clearGenerated(userId);
+
+	const moodCats = repos.categories.moodCategoryMap(userId);
+	const moodCatIds = new Set([...moodCats.values()].map((c) => c.id));
+	const rulesByCategory = new Map<string, Rule[]>();
+	for (const r of repos.rules.listByUser(userId)) {
+		const list = rulesByCategory.get(r.categoryId) ?? [];
+		list.push(r);
+		rulesByCategory.set(r.categoryId, list);
+	}
+
+	const stats: AnalyzeStats = { scored: 0, sorted: 0, needsReview: 0, unsorted: 0, ruleAssignments: 0 };
+
+	for (const track of repos.tracks.listByUser(userId)) {
+		const fused = analyzeTrack(buildContext(repos, track));
+
+		repos.moodScores.setForTrack(
+			userId,
+			track.id,
+			MOODS.map((m) => ({
+				dimension: m.key,
+				score: fused.scores[m.key],
+				confidence: fused.confidence,
+				rationale: fused.rationale,
+				contributingSignals: fused.contributing,
+				model: null
+			}))
+		);
+		stats.scored++;
+
+		// Mood assignment — manual pick (survives clearGenerated) wins over the engine.
+		const hasManualMood = repos.assignments
+			.listByTrack(track.id)
+			.some((a) => a.source === 'manual' && moodCatIds.has(a.categoryId));
+
+		if (hasManualMood) {
+			stats.sorted++;
+		} else if (fused.top) {
+			const cat = moodCats.get(fused.top);
+			if (cat) {
+				const confident = fused.confidence >= CONFIDENCE_THRESHOLD;
+				repos.assignments.upsert(userId, {
+					trackId: track.id,
+					categoryId: cat.id,
+					source: 'signal',
+					confidence: fused.confidence,
+					reason: fused.rationale,
+					status: confident ? 'confirmed' : 'suggested'
+				});
+				if (confident) stats.sorted++;
+				else stats.needsReview++;
+			}
+		} else {
+			stats.unsorted++;
+		}
+
+		// Custom categories: assign when every rule matches.
+		for (const [categoryId, catRules] of rulesByCategory) {
+			if (catRules.every((r) => ruleMatches(r, track, fused.top))) {
+				repos.assignments.upsert(userId, {
+					trackId: track.id,
+					categoryId,
+					source: 'rule',
+					confidence: null,
+					reason: describeRules(catRules),
+					status: 'confirmed'
+				});
+				stats.ruleAssignments++;
+			}
+		}
+	}
+
+	return stats;
+}

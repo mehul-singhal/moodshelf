@@ -165,14 +165,14 @@ export function buildDemoCatalog(count = 200): DemoSong[] {
 		const profile = MOODS[mood];
 		const artist = pick(ARTISTS);
 		const title = pick(profile.titles);
-		const genre = pick(profile.genres);
+		let genre = pick(profile.genres);
 		const language = pick(profile.langs);
 		const instrumental = language === 'instrumental';
 
 		const durationSec = 90 + Math.floor(rng() * 270);
 		const year = 1985 + Math.floor(rng() * 40);
-		const playCount = Math.floor(rng() * 40);
-		const skipCount = Math.floor(rng() * 12);
+		let playCount = Math.floor(rng() * 40);
+		let skipCount = Math.floor(rng() * 12);
 		const daysAgoPlayed = Math.floor(rng() * 200);
 		const lastPlayedAt = playCount > 0 ? DEMO_EPOCH - daysAgoPlayed * 86_400_000 : null;
 		const dateAdded = DEMO_EPOCH - Math.floor(rng() * 1000) * 86_400_000;
@@ -191,8 +191,30 @@ export function buildDemoCatalog(count = 200): DemoSong[] {
 			lyricsStatus = 'found';
 		}
 
-		const tags = [...profile.tags.slice(0, 3), genre.toLowerCase()];
+		let tags = [...profile.tags.slice(0, 3), genre.toLowerCase()];
 		if (language !== 'english' && language !== 'instrumental') tags.push(language);
+
+		// Inject realistic ambiguity so the engine exercises every path, not just
+		// confident sorts: a slice has conflicting signals (→ Review) and a smaller
+		// slice has no signal at all (→ Unsorted). Deterministic via the seeded rng.
+		const ambiguity = rng();
+		if (ambiguity < 0.06) {
+			// No signal: no tags, an unmapped genre, no lyrics, no listening history.
+			tags = [];
+			genre = 'World';
+			lyrics = null;
+			lyricsStatus = 'not_found';
+			playCount = 0;
+			skipCount = 0;
+		} else if (ambiguity < 0.2) {
+			// Conflicting: two tags pulling toward opposite moods, and no genre/lyric
+			// vote to break the tie → low confidence → lands in Review.
+			const other = MOOD_KEYS[(MOOD_KEYS.indexOf(mood) + 3) % MOOD_KEYS.length];
+			tags = [profile.tags[0], MOODS[other].tags[0]];
+			genre = 'World';
+			lyrics = null;
+			lyricsStatus = 'not_found';
+		}
 
 		songs.push({
 			providerTrackId: `demo-${i}`,

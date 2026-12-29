@@ -1,0 +1,105 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { openDatabase, type DB } from '../db/connection';
+import { createRepositories, type Repositories } from '../db/repositories';
+import { seedDemoLibrary } from '../providers/demo/seed';
+import { analyzeLibrary } from './analyze';
+
+let db: DB;
+let repos: Repositories;
+let userId: string;
+
+beforeEach(() => {
+	db = openDatabase(':memory:');
+	repos = createRepositories(db);
+	userId = repos.users.create({ displayName: 'Test' }).id;
+	seedDemoLibrary(repos, userId);
+});
+
+describe('analyzeLibrary', () => {
+	it('scores every track and seeds the six mood categories', () => {
+		const stats = analyzeLibrary(repos, userId);
+		expect(stats.scored).toBe(200);
+		const moodCats = repos.categories.moodCategoryMap(userId);
+		expect(moodCats.size).toBe(6);
+		// every track has mood scores written
+		expect(repos.moodScores.listByUser(userId).length).toBe(200 * 6);
+	});
+
+	it('most tracks get sorted and the counts add up', () => {
+		const stats = analyzeLibrary(repos, userId);
+		expect(stats.sorted + stats.needsReview + stats.unsorted).toBe(200);
+		expect(stats.sorted).toBeGreaterThan(100); // demo tags are strong → mostly confident
+	});
+
+	it('is idempotent — re-running produces the same assignment count', () => {
+		analyzeLibrary(repos, userId);
+		const first = repos.assignments.listByUser(userId).length;
+		analyzeLibrary(repos, userId);
+		const second = repos.assignments.listByUser(userId).length;
+		expect(second).toBe(first);
+	});
+
+	it('never overwrites a manual pick (the user always wins)', () => {
+		analyzeLibrary(repos, userId);
+		const moodCats = repos.categories.moodCategoryMap(userId);
+		const happy = moodCats.get('happy')!;
+		const track = repos.tracks.listByUser(userId)[0];
+
+		// User manually files the track under Happy.
+		repos.assignments.upsert(userId, {
+			trackId: track.id,
+			categoryId: happy.id,
+			source: 'manual',
+			status: 'confirmed'
+		});
+
+		analyzeLibrary(repos, userId); // re-analyze
+		const after = repos.assignments.listByTrack(track.id);
+		const manual = after.find((a) => a.categoryId === happy.id);
+		expect(manual?.source).toBe('manual'); // survived
+		// and the engine did not also add a competing signal mood assignment
+		const moodAssignments = after.filter((a) => moodCats.get('happy') && [...moodCats.values()].some((c) => c.id === a.categoryId));
+		expect(moodAssignments).toHaveLength(1);
+	});
+
+	it('assigns a custom category only when ALL its rules match ("Romantic + Hindi")', () => {
+		repos.categories.ensureDefaults(userId);
+		const group = repos.categories.listGroups(userId)[0];
+		const cat = repos.categories.create(userId, {
+			groupId: group.id,
+			name: 'Romantic + Hindi',
+			kind: 'custom'
+		});
+		repos.rules.create(userId, { categoryId: cat.id, field: 'mood', operator: 'equals', value: 'romantic' });
+		repos.rules.create(userId, { categoryId: cat.id, field: 'language', operator: 'equals', value: 'hindi' });
+
+		analyzeLibrary(repos, userId);
+
+		const members = repos.assignments.listByCategory(cat.id);
+		expect(members.length).toBeGreaterThan(0); // the combo exists in the demo
+		for (const a of members) {
+			const track = repos.tracks.get(a.trackId)!;
+			expect(track.language).toBe('hindi');
+			expect(a.source).toBe('rule');
+		}
+	});
+
+	it('does not assign a custom category when a rule matches nothing', () => {
+		repos.categories.ensureDefaults(userId);
+		const group = repos.categories.listGroups(userId)[0];
+		const cat = repos.categories.create(userId, {
+			groupId: group.id,
+			name: 'By a nonexistent artist',
+			kind: 'custom'
+		});
+		repos.rules.create(userId, {
+			categoryId: cat.id,
+			field: 'artist',
+			operator: 'equals',
+			value: 'Nobody Nowhere'
+		});
+
+		analyzeLibrary(repos, userId);
+		expect(repos.assignments.listByCategory(cat.id)).toHaveLength(0);
+	});
+});

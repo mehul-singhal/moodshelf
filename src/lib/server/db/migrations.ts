@@ -210,5 +210,15 @@ CREATE TABLE settings (
   PRIMARY KEY (user_id, key)
 );
 `
+	},
+	{
+		id: '0002_category_mood_key',
+		// The six default categories map 1:1 to mood dimensions; mood_key makes that link
+		// explicit (null for user-made custom categories) so the engine can find "the Chill
+		// category" without matching on a display name the user might rename.
+		sql: `
+ALTER TABLE categories ADD COLUMN mood_key TEXT;
+CREATE INDEX idx_categories_mood ON categories(user_id, mood_key);
+`
 	}
 ];

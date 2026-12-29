@@ -20,7 +20,8 @@
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run && npm run test:e2e",
 		"test:e2e": "playwright install && playwright test",
-		"seed:demo": "vite-node scripts/seed-demo.ts"
+		"seed:demo": "vite-node scripts/seed-demo.ts",
+		"analyze:demo": "vite-node scripts/analyze-demo.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

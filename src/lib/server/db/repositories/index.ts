@@ -5,6 +5,9 @@ import { createConnectionsRepository, type ConnectionsRepository } from './conne
 import { createLyricsRepository, type LyricsRepository } from './lyrics';
 import { createSignalsRepository, type SignalsRepository } from './signals';
 import { createMoodScoresRepository, type MoodScoresRepository } from './moodScores';
+import { createCategoriesRepository, type CategoriesRepository } from './categories';
+import { createRulesRepository, type RulesRepository } from './rules';
+import { createAssignmentsRepository, type AssignmentsRepository } from './assignments';
 
 /**
  * The repository layer is the single seam between the app and the database.
@@ -18,6 +21,9 @@ export interface Repositories {
 	lyrics: LyricsRepository;
 	signals: SignalsRepository;
 	moodScores: MoodScoresRepository;
+	categories: CategoriesRepository;
+	rules: RulesRepository;
+	assignments: AssignmentsRepository;
 }
 
 export function createRepositories(db: DB): Repositories {
@@ -27,7 +33,10 @@ export function createRepositories(db: DB): Repositories {
 		tracks: createTracksRepository(db),
 		lyrics: createLyricsRepository(db),
 		signals: createSignalsRepository(db),
-		moodScores: createMoodScoresRepository(db)
+		moodScores: createMoodScoresRepository(db),
+		categories: createCategoriesRepository(db),
+		rules: createRulesRepository(db),
+		assignments: createAssignmentsRepository(db)
 	};
 }
 
@@ -37,5 +46,8 @@ export type {
 	ConnectionsRepository,
 	LyricsRepository,
 	SignalsRepository,
-	MoodScoresRepository
+	MoodScoresRepository,
+	CategoriesRepository,
+	RulesRepository,
+	AssignmentsRepository
 };

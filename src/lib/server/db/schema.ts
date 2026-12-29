@@ -11,7 +11,7 @@ export type ProviderType = 'demo' | 'mac' | 'apple_api' | 'ytmusic_local' | 'spo
 export type SignalKind = 'lyrics' | 'crowd_tags' | 'genre_map' | 'behavior';
 
 /** How a category assignment was produced. */
-export type AssignmentSource = 'manual' | 'rule' | 'genre_map' | 'ai';
+export type AssignmentSource = 'manual' | 'rule' | 'signal' | 'ai';
 export type AssignmentStatus = 'confirmed' | 'suggested' | 'rejected';
 
 export interface User {
@@ -138,4 +138,86 @@ export interface NewMoodScore {
 	rationale?: string | null;
 	contributingSignals?: unknown;
 	model?: string | null;
+}
+
+export type CategoryKind = 'mood' | 'custom';
+
+export interface CategoryGroup {
+	id: string;
+	userId: string;
+	name: string;
+	kind: string;
+	position: number;
+	createdAt: number;
+}
+
+export interface Category {
+	id: string;
+	userId: string;
+	groupId: string;
+	name: string;
+	emoji: string | null;
+	color: string | null;
+	description: string | null;
+	hidden: boolean;
+	kind: CategoryKind;
+	/** Set only for the six default mood categories; null for custom ones. */
+	moodKey: MoodDimension | null;
+	position: number;
+	createdAt: number;
+}
+
+export interface NewCategory {
+	groupId: string;
+	name: string;
+	emoji?: string | null;
+	color?: string | null;
+	description?: string | null;
+	kind?: CategoryKind;
+	moodKey?: MoodDimension | null;
+	position?: number;
+}
+
+/** A field a rule can test on a track (incl. the engine's computed top mood). */
+export type RuleField = 'mood' | 'language' | 'genre' | 'artist';
+export type RuleOperator = 'equals' | 'contains';
+
+export interface Rule {
+	id: string;
+	userId: string;
+	categoryId: string;
+	field: RuleField;
+	operator: RuleOperator;
+	value: string;
+	priority: number;
+	createdAt: number;
+}
+
+export interface NewRule {
+	categoryId: string;
+	field: RuleField;
+	operator: RuleOperator;
+	value: string;
+	priority?: number;
+}
+
+export interface Assignment {
+	id: string;
+	userId: string;
+	trackId: string;
+	categoryId: string;
+	source: AssignmentSource;
+	confidence: number | null;
+	reason: string | null;
+	status: AssignmentStatus;
+	createdAt: number;
+}
+
+export interface NewAssignment {
+	trackId: string;
+	categoryId: string;
+	source: AssignmentSource;
+	confidence?: number | null;
+	reason?: string | null;
+	status?: AssignmentStatus;
 }

@@ -1,0 +1,145 @@
+import { randomUUID } from 'node:crypto';
+import { MOODS, type MoodDimension } from '../../../moods';
+import type { DB } from '../connection';
+import type { Category, CategoryGroup, CategoryKind, NewCategory } from '../schema';
+
+interface CategoryRow {
+	id: string;
+	user_id: string;
+	group_id: string;
+	name: string;
+	emoji: string | null;
+	color: string | null;
+	description: string | null;
+	hidden: number;
+	kind: string;
+	mood_key: string | null;
+	position: number;
+	created_at: number;
+}
+
+interface GroupRow {
+	id: string;
+	user_id: string;
+	name: string;
+	kind: string;
+	position: number;
+	created_at: number;
+}
+
+function toCategory(row: CategoryRow): Category {
+	return {
+		id: row.id,
+		userId: row.user_id,
+		groupId: row.group_id,
+		name: row.name,
+		emoji: row.emoji,
+		color: row.color,
+		description: row.description,
+		hidden: row.hidden === 1,
+		kind: row.kind as CategoryKind,
+		moodKey: (row.mood_key as MoodDimension | null) ?? null,
+		position: row.position,
+		createdAt: row.created_at
+	};
+}
+
+function toGroup(row: GroupRow): CategoryGroup {
+	return {
+		id: row.id,
+		userId: row.user_id,
+		name: row.name,
+		kind: row.kind,
+		position: row.position,
+		createdAt: row.created_at
+	};
+}
+
+export interface CategoriesRepository {
+	/** Create the "Moods" group + the six mood categories if they don't exist yet. Idempotent. */
+	ensureDefaults(userId: string): void;
+	create(userId: string, input: NewCategory): Category;
+	listByUser(userId: string): Category[];
+	listGroups(userId: string): CategoryGroup[];
+	/** dimension → its mood category, for the engine to attach assignments. */
+	moodCategoryMap(userId: string): Map<MoodDimension, Category>;
+}
+
+export function createCategoriesRepository(db: DB): CategoriesRepository {
+	const insertGroup = db.prepare(
+		`INSERT INTO category_groups (id, user_id, name, kind, position, created_at)
+		 VALUES (@id, @userId, @name, @kind, @position, @createdAt)`
+	);
+	const insertCategory = db.prepare(
+		`INSERT INTO categories (id, user_id, group_id, name, emoji, color, description, hidden, kind, mood_key, position, created_at)
+		 VALUES (@id, @userId, @groupId, @name, @emoji, @color, @description, 0, @kind, @moodKey, @position, @createdAt)`
+	);
+	const selectCats = db.prepare('SELECT * FROM categories WHERE user_id = ? ORDER BY position, name');
+	const selectGroups = db.prepare(
+		'SELECT * FROM category_groups WHERE user_id = ? ORDER BY position, name'
+	);
+	const selectMoodGroup = db.prepare(
+		`SELECT * FROM category_groups WHERE user_id = ? AND kind = 'mood' LIMIT 1`
+	);
+
+	function create(userId: string, input: NewCategory): Category {
+		const cat: Category = {
+			id: randomUUID(),
+			userId,
+			groupId: input.groupId,
+			name: input.name,
+			emoji: input.emoji ?? null,
+			color: input.color ?? null,
+			description: input.description ?? null,
+			hidden: false,
+			kind: input.kind ?? 'custom',
+			moodKey: input.moodKey ?? null,
+			position: input.position ?? 0,
+			createdAt: Date.now()
+		};
+		insertCategory.run({ ...cat, hidden: 0 });
+		return cat;
+	}
+
+	return {
+		ensureDefaults(userId) {
+			if ((selectMoodGroup.get(userId) as GroupRow | undefined) !== undefined) return;
+			const now = Date.now();
+			const groupId = randomUUID();
+			const seed = db.transaction(() => {
+				insertGroup.run({ id: groupId, userId, name: 'Moods', kind: 'mood', position: 0, createdAt: now });
+				MOODS.forEach((m, i) => {
+					insertCategory.run({
+						id: randomUUID(),
+						userId,
+						groupId,
+						name: m.label,
+						emoji: null,
+						color: m.color,
+						description: null,
+						kind: 'mood',
+						moodKey: m.key,
+						position: i,
+						createdAt: now
+					});
+				});
+			});
+			seed();
+		},
+		create,
+		listByUser(userId) {
+			return (selectCats.all(userId) as CategoryRow[]).map(toCategory);
+		},
+		listGroups(userId) {
+			return (selectGroups.all(userId) as GroupRow[]).map(toGroup);
+		},
+		moodCategoryMap(userId) {
+			const map = new Map<MoodDimension, Category>();
+			for (const row of selectCats.all(userId) as CategoryRow[]) {
+				const cat = toCategory(row);
+				if (cat.moodKey) map.set(cat.moodKey, cat);
+			}
+			return map;
+		}
+	};
+}
