@@ -1,6 +1,7 @@
 /** Shared entity types and enums for the data layer. */
 
 import type { ProviderCapabilities } from '../providers/types';
+import type { MoodDimension } from '../../moods';
 
 export type { MoodDimension } from '../../moods';
 
@@ -114,4 +115,27 @@ export interface NewSignal {
 	trackId: string;
 	kind: SignalKind;
 	payload: unknown;
+}
+
+export interface MoodScore {
+	id: string;
+	userId: string;
+	trackId: string;
+	dimension: MoodDimension;
+	score: number;
+	confidence: number;
+	rationale: string | null;
+	contributingSignals: unknown;
+	model: string | null;
+	createdAt: number;
+}
+
+/** One dimension's fused result for a track; the repository fills id/timestamp. */
+export interface NewMoodScore {
+	dimension: MoodDimension;
+	score: number;
+	confidence: number;
+	rationale?: string | null;
+	contributingSignals?: unknown;
+	model?: string | null;
 }
