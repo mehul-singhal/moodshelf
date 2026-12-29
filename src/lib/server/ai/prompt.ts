@@ -12,10 +12,11 @@ export function buildMoodPrompt(input: AiLyricsInput): string {
 	const dims = DIMS.join(', ');
 	return [
 		'You classify the MOOD of a song from its lyrics.',
-		`Rate how strongly the song expresses each of these moods, 0 to 1: ${dims}.`,
+		`Rate how strongly the song expresses each of these moods on a scale of 0 to 1: ${dims}.`,
+		'0 means the mood is absent, 1 means it dominates; use the full range in between.',
 		'Judge the overall feeling a listener gets, not just individual words.',
-		'Respond with ONLY a JSON object, no prose, in exactly this shape:',
-		'{"scores":{"happy":0,"chill":0,"sad":0,"romantic":0,"energetic":0,"focus":0},"reason":"<one short sentence>"}',
+		'Respond with ONLY a JSON object, no prose, with this shape (replace every number with your own rating — do NOT leave them all at 0; at least one mood must be above 0):',
+		'{"scores":{"happy":0.1,"chill":0.8,"sad":0.2,"romantic":0.6,"energetic":0.1,"focus":0.3},"reason":"<one short sentence>"}',
 		'',
 		`Title: ${input.title}`,
 		`Artist: ${input.artist}`,
