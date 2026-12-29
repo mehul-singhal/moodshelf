@@ -93,6 +93,38 @@
 </section>
 
 {#if data.seeded}
+	<section class="card">
+		<div class="card-head">
+			<h2>Auto-sort confidence</h2>
+			<p>
+				How sure the engine must be to shelve a song on its own. Lower means fewer songs wait in
+				Review — but more best-guesses (songs without lyrics get a rough genre guess). Changing this
+				re-shelves instantly, no re-analysis.
+			</p>
+		</div>
+		{#if form?.autoSortSaved}<p class="synced">
+				Re-shelved — check the Review tab for the new count.
+			</p>{/if}
+		<div class="levels">
+			{#each [{ v: 0.55, label: 'Strict', desc: 'Only near-certain songs auto-sort. Biggest Review pile, fewest mistakes.' }, { v: 0.45, label: 'Balanced', desc: 'A clearly-leading mood auto-sorts. Recommended.' }, { v: 0.35, label: 'Adventurous', desc: 'Best-guess almost everything. Tiny Review — but weak/no-lyrics songs get a rough guess.' }] as lvl (lvl.v)}
+				<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
+				<form method="POST" action="?/setAutoSort" use:enhance>
+					<input type="hidden" name="value" value={lvl.v} />
+					<button
+						class={['level', Math.abs(data.autoSort - lvl.v) < 0.03 && 'active']}
+						type="submit"
+					>
+						<span class="lname">
+							{lvl.label}{#if Math.abs(data.autoSort - lvl.v) < 0.03}
+								· current{/if}
+						</span>
+						<span class="ldesc">{lvl.desc}</span>
+					</button>
+				</form>
+			{/each}
+		</div>
+	</section>
+
 	<EnrichPanel hasLastfmKey={data.hasLastfmKey} enrichable={data.enrichable} {form} />
 {/if}
 
@@ -204,5 +236,40 @@
 	}
 	.connect-row {
 		margin-top: var(--space-2);
+	}
+	.levels {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+	.level {
+		width: 100%;
+		text-align: left;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: var(--space-3) var(--space-4);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--bg);
+		color: var(--ink);
+		cursor: pointer;
+		font: inherit;
+	}
+	.level:hover {
+		border-color: var(--border-strong);
+	}
+	.level.active {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 1px var(--accent);
+	}
+	.lname {
+		font-weight: 600;
+		font-size: var(--text-sm);
+	}
+	.ldesc {
+		font-size: var(--text-xs);
+		color: var(--ink-soft);
+		line-height: 1.5;
 	}
 </style>

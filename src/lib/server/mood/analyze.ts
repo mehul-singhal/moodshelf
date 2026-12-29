@@ -109,6 +109,14 @@ function emptyStats(): AnalyzeStats {
 	return { scored: 0, sorted: 0, needsReview: 0, unsorted: 0, ruleAssignments: 0 };
 }
 
+/** The user-tunable auto-sort confidence (Settings → how adventurous to auto-shelve).
+ *  Stored 0..1; falls back to the 12-mood default. Higher = stricter = more in Review. */
+export function getConfidenceThreshold(repos: Repositories, userId: string): number {
+	const raw = repos.settings.get(userId, 'auto_sort_confidence');
+	const v = raw === null ? NaN : Number(raw);
+	return Number.isFinite(v) && v > 0 && v <= 1 ? v : CONFIDENCE_THRESHOLD;
+}
+
 /**
  * Score the whole library and (re)build its category assignments — a full rebuild that
  * clears non-manual assignments first. Thin wrapper over `analyzeScoped('all')`, kept for
@@ -276,7 +284,7 @@ function assignTrack(
 	} else if (top) {
 		const cat = moodCats.get(top);
 		if (cat) {
-			const confident = confidence >= CONFIDENCE_THRESHOLD;
+			const confident = confidence >= getConfidenceThreshold(repos, userId);
 			repos.assignments.upsert(userId, {
 				trackId: track.id,
 				categoryId: cat.id,

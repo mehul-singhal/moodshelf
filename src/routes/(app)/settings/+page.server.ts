@@ -5,7 +5,11 @@ import { getAiOverview } from '../../../lib/server/ai/status';
 import { getAiConfig, setAiConfig } from '../../../lib/server/ai/config';
 import { validateOpenAiKey } from '../../../lib/server/ai/openai';
 import { availableSources, makeProvider, syncProvider } from '../../../lib/server/sync';
-import { analyzeNewTracks } from '../../../lib/server/mood/analyze';
+import {
+	analyzeNewTracks,
+	reshelveFromScores,
+	getConfidenceThreshold
+} from '../../../lib/server/mood/analyze';
 import { enrichableCount } from '../../../lib/server/enrich';
 import { validateLastfmKey } from '../../../lib/server/tags/lastfm';
 import type { ProviderType } from '../../../lib/server/db/schema';
@@ -19,7 +23,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			sources: [],
 			ai: null,
 			hasLastfmKey: false,
-			enrichable: 0
+			enrichable: 0,
+			autoSort: 0.45
 		};
 	}
 	const repos = getRepositories();
@@ -49,7 +54,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		sources,
 		ai: await getAiOverview(repos, userId),
 		hasLastfmKey,
-		enrichable: enrichableCount(repos, userId, hasLastfmKey)
+		enrichable: enrichableCount(repos, userId, hasLastfmKey),
+		autoSort: getConfidenceThreshold(repos, userId)
 	};
 };
 
@@ -99,6 +105,18 @@ export const actions: Actions = {
 		if (!locals.user) return fail(401);
 		getRepositories().settings.remove(locals.user.id, 'lastfm_api_key');
 		return { lastfmRemoved: true };
+	},
+
+	/** Set how adventurous auto-sorting is, then instantly re-shelf from stored scores
+	 *  (no re-analysis) so the Review pile reflects the new setting right away. */
+	setAutoSort: async ({ request, locals }) => {
+		if (!locals.user) return fail(401);
+		const v = Number(str(await request.formData(), 'value'));
+		if (!Number.isFinite(v) || v < 0.2 || v > 0.7) return fail(400);
+		const repos = getRepositories();
+		repos.settings.set(locals.user.id, 'auto_sort_confidence', String(v));
+		reshelveFromScores(repos, locals.user.id);
+		return { autoSortSaved: true };
 	},
 
 	useLocal: async ({ request, locals }) => {
