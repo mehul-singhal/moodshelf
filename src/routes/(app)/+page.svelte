@@ -30,8 +30,8 @@
 
 {#if !data.seeded}
 	<EmptyState title="No music yet" icon={['m16 6 4 14', 'M12 6v14', 'M8 8v12', 'M4 4v16']}>
-		Load the 200-song demo library with <code>npm run seed:demo</code>, then refresh — no accounts
-		or network needed.
+		Connect your library in <a href={resolve('/(app)/settings')}>Settings → Sources</a> (Apple Music
+		on a Mac), or try the 200-song demo with <code>npm run seed:demo</code>.
 	</EmptyState>
 {:else if !data.analyzed}
 	<EmptyState title="Ready to sort by mood" icon={['M12 3v18', 'M3 12h18']}>
