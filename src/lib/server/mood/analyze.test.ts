@@ -6,6 +6,7 @@ import { analyzeLibrary, analyzeNewTracks, applyCustomRules } from './analyze';
 import {
 	createCategoryFromRules,
 	createPresetCategory,
+	deleteCustomCategory,
 	acceptAllSuggestions
 } from '../library';
 
@@ -238,11 +239,42 @@ describe('custom categories — depth (secondary moods + valence/energy)', () =>
 		for (const t of repos.tracks.listByUser(userId).slice(0, 5)) {
 			repos.trackMetrics.set(userId, t.id, { valence: 0.75, energy: 0.7 });
 		}
-		const id = createPresetCategory(repos, userId, 'feel-good'); // valence≥0.6 AND energy≥0.4
-		expect(id).not.toBeNull();
+		const res = createPresetCategory(repos, userId, 'feel-good'); // valence≥0.6 AND energy≥0.4
+		expect(res).not.toBeNull();
+		expect(res!.created).toBe(true);
 		applyCustomRules(repos, userId);
-		expect(repos.assignments.listByCategory(id!).length).toBeGreaterThan(0);
+		expect(repos.assignments.listByCategory(res!.id).length).toBeGreaterThan(0);
 		expect(createPresetCategory(repos, userId, 'no-such-preset')).toBeNull();
+	});
+
+	it('does not create a duplicate shelf when the same preset is added twice', async () => {
+		await analyzeLibrary(repos, userId);
+		const first = createPresetCategory(repos, userId, 'motivation');
+		const second = createPresetCategory(repos, userId, 'motivation');
+		expect(first!.created).toBe(true);
+		expect(second!.created).toBe(false);
+		expect(second!.id).toBe(first!.id); // same shelf reused
+		const motivationShelves = repos.categories
+			.listByUser(userId)
+			.filter((c) => c.name === 'Motivation');
+		expect(motivationShelves).toHaveLength(1);
+	});
+
+	it('removes a custom shelf (cascading its rules + assignments) but refuses mood shelves', async () => {
+		await analyzeLibrary(repos, userId);
+		const made = createPresetCategory(repos, userId, 'motivation')!;
+		applyCustomRules(repos, userId);
+		expect(repos.rules.listByCategory(made.id).length).toBeGreaterThan(0);
+
+		expect(deleteCustomCategory(repos, userId, made.id)).toBe(true);
+		expect(repos.categories.get(made.id)).toBeNull();
+		expect(repos.rules.listByCategory(made.id)).toHaveLength(0); // FK cascade
+		expect(repos.assignments.listByCategory(made.id)).toHaveLength(0);
+
+		// A default mood shelf can never be deleted.
+		const happy = repos.categories.moodCategoryMap(userId).get('happy')!;
+		expect(deleteCustomCategory(repos, userId, happy.id)).toBe(false);
+		expect(repos.categories.get(happy.id)).not.toBeNull();
 	});
 
 	it('accept-all confirms every suggested mood and nothing else', async () => {

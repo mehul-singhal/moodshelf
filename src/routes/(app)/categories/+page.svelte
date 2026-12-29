@@ -7,7 +7,7 @@
 	import type { MoodDimension } from '../../../lib/moods';
 	import type { PageData } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data, form }: { data: PageData; form: import('./$types').ActionData } = $props();
 	let showForm = $state(false);
 
 	type NumOp = 'gte' | 'lte';
@@ -171,10 +171,20 @@
 			</div>
 
 			<input type="hidden" name="conditions" value={conditionsJson} />
+			{#if form && 'error' in form && form.error}
+				<p class="err">{form.error}</p>
+			{/if}
 			<div>
 				<Button type="submit" disabled={!canCreate}>Create shelf</Button>
 			</div>
 		</form>
+	{/if}
+
+	{#if form && 'already' in form && form.already}
+		<p class="note">That shelf already exists — reused it instead of adding a duplicate.</p>
+	{/if}
+	{#if form && 'removed' in form && form.removed}
+		<p class="note">Shelf removed.</p>
 	{/if}
 
 	<section class="group">
@@ -206,11 +216,36 @@
 			<h2>{group.name}</h2>
 			<div class="grid">
 				{#each group.categories as cat (cat.id)}
-					<a class="card" href={resolve('/(app)/categories/[id]', { id: cat.id })}>
-						<span class="dot" style="background: {cat.color ?? 'var(--accent)'}"></span>
-						<span class="name">{cat.name}</span>
-						<span class="count">{cat.count}</span>
-					</a>
+					<div class="card-wrap">
+						<a class="card" href={resolve('/(app)/categories/[id]', { id: cat.id })}>
+							<span class="dot" style="background: {cat.color ?? 'var(--accent)'}"></span>
+							<span class="name">{cat.name}</span>
+							<span class="count">{cat.count}</span>
+						</a>
+						{#if cat.kind === 'custom'}
+							<!-- svelte-ignore action_deprecated (use:enhance is SvelteKit's current API) -->
+							<form
+								class="del"
+								method="POST"
+								action="?/remove"
+								use:enhance={({ cancel }) => {
+									if (
+										!window.confirm(
+											`Remove “${cat.name}”? This deletes the shelf only — your songs and moods stay put.`
+										)
+									) {
+										cancel();
+									}
+									return async ({ update }) => {
+										await update();
+									};
+								}}
+							>
+								<input type="hidden" name="id" value={cat.id} />
+								<button type="submit" aria-label="Remove {cat.name}" title="Remove shelf">×</button>
+							</form>
+						{/if}
+					</div>
 				{/each}
 			</div>
 		</section>
@@ -317,6 +352,55 @@
 		align-self: flex-start;
 		cursor: pointer;
 		color: var(--accent-ink) !important;
+	}
+	.err {
+		font-size: var(--text-sm);
+		color: #cf5050;
+		margin: 0;
+	}
+	.note {
+		font-size: var(--text-sm);
+		color: var(--ink-soft);
+		background: var(--bg-raised);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		padding: var(--space-2) var(--space-3);
+		margin: 0 0 var(--space-5);
+	}
+	.card-wrap {
+		position: relative;
+	}
+	.del {
+		position: absolute;
+		top: 6px;
+		right: 6px;
+	}
+	.del button {
+		display: grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		font: inherit;
+		font-size: var(--text-md);
+		line-height: 1;
+		border-radius: 50%;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		color: var(--ink-faint);
+		cursor: pointer;
+		opacity: 0;
+		transition:
+			opacity var(--transition-fast),
+			color var(--transition-fast),
+			border-color var(--transition-fast);
+	}
+	.card-wrap:hover .del button,
+	.del button:focus-visible {
+		opacity: 1;
+	}
+	.del button:hover {
+		color: #cf5050;
+		border-color: #cf5050;
 	}
 	.group {
 		margin-bottom: var(--space-8);

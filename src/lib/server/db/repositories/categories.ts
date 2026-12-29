@@ -66,6 +66,8 @@ export interface CategoriesRepository {
 	listByUser(userId: string): Category[];
 	listGroups(userId: string): CategoryGroup[];
 	get(id: string): Category | null;
+	/** Delete a category; FK cascade removes its rules + assignments. */
+	remove(id: string): void;
 	/** dimension → its mood category, for the engine to attach assignments. */
 	moodCategoryMap(userId: string): Map<MoodDimension, Category>;
 }
@@ -89,6 +91,7 @@ export function createCategoriesRepository(db: DB): CategoriesRepository {
 		`SELECT * FROM category_groups WHERE user_id = ? AND kind = 'mood' LIMIT 1`
 	);
 	const selectCat = db.prepare('SELECT * FROM categories WHERE id = ?');
+	const delCat = db.prepare('DELETE FROM categories WHERE id = ?');
 
 	function createGroup(
 		userId: string,
@@ -179,6 +182,9 @@ export function createCategoriesRepository(db: DB): CategoriesRepository {
 		get(id) {
 			const row = selectCat.get(id) as CategoryRow | undefined;
 			return row ? toCategory(row) : null;
+		},
+		remove(id) {
+			delCat.run(id);
 		},
 		moodCategoryMap(userId) {
 			const map = new Map<MoodDimension, Category>();

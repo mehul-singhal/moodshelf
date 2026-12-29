@@ -6,6 +6,8 @@ import {
 	createCustomCategory,
 	createCategoryFromRules,
 	createPresetCategory,
+	findCategoryByName,
+	deleteCustomCategory,
 	type CategoryRuleInput
 } from '../../../lib/server/library';
 import { applyCustomRules } from '../../../lib/server/mood/analyze';
@@ -60,6 +62,9 @@ export const actions: Actions = {
 		if (!name) return fail(400, { error: 'Name is required.' });
 
 		const repos = getRepositories();
+		if (findCategoryByName(repos, locals.user.id, name)) {
+			return fail(400, { error: `A shelf named “${name}” already exists.` });
+		}
 		const conditions = parseConditions(form.get('conditions'));
 
 		if (conditions.length > 0) {
@@ -90,9 +95,22 @@ export const actions: Actions = {
 		const slug = form.get('slug');
 		if (typeof slug !== 'string') return fail(400);
 		const repos = getRepositories();
-		const id = createPresetCategory(repos, locals.user.id, slug);
-		if (!id) return fail(400, { error: 'Unknown preset.' });
-		applyCustomRules(repos, locals.user.id);
-		return { created: true };
+		const res = createPresetCategory(repos, locals.user.id, slug);
+		if (!res) return fail(400, { error: 'Unknown preset.' });
+		if (res.created) {
+			applyCustomRules(repos, locals.user.id);
+			return { created: true };
+		}
+		return { created: false, already: true };
+	},
+
+	remove: async ({ request, locals }) => {
+		if (!locals.user) return fail(401);
+		const form = await request.formData();
+		const id = form.get('id');
+		if (typeof id !== 'string') return fail(400);
+		const ok = deleteCustomCategory(getRepositories(), locals.user.id, id);
+		if (!ok) return fail(400, { error: 'Only custom shelves can be removed.' });
+		return { removed: true };
 	}
 };

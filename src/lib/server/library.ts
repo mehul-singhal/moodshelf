@@ -366,20 +366,51 @@ export function createCategoryFromRules(
 	return { id: cat.id, ruleCount: valid.length };
 }
 
-/** Instantiate a shipped context preset (Motivation, Party, …) as a one-click category. */
+/**
+ * Remove a CUSTOM shelf (and, by FK cascade, its rules + assignments). Mood shelves are
+ * never deletable — the engine depends on them — so this refuses anything but a custom
+ * category the caller owns. Songs and their mood scores are untouched. Returns whether it
+ * removed anything.
+ */
+export function deleteCustomCategory(
+	repos: Repositories,
+	userId: string,
+	categoryId: string
+): boolean {
+	const cat = repos.categories.get(categoryId);
+	if (!cat || cat.userId !== userId || cat.kind !== 'custom') return false;
+	repos.categories.remove(categoryId);
+	return true;
+}
+export function findCategoryByName(
+	repos: Repositories,
+	userId: string,
+	name: string
+): string | null {
+	const n = name.trim().toLowerCase();
+	if (!n) return null;
+	const hit = repos.categories.listByUser(userId).find((c) => c.name.trim().toLowerCase() === n);
+	return hit?.id ?? null;
+}
+
+/** Instantiate a shipped context preset (Motivation, Party, …) as a one-click category.
+ *  Idempotent by name: clicking a preset again reuses the existing shelf instead of
+ *  creating a duplicate. `created` is false when it was already there. */
 export function createPresetCategory(
 	repos: Repositories,
 	userId: string,
 	slug: string
-): string | null {
+): { id: string; created: boolean } | null {
 	const preset = PRESET_BY_SLUG.get(slug);
 	if (!preset) return null;
+	const existing = findCategoryByName(repos, userId, preset.name);
+	if (existing) return { id: existing, created: false };
 	const res = createCategoryFromRules(repos, userId, {
 		name: preset.name,
 		color: presetColor(preset),
 		rules: preset.rules.map(specToRow)
 	});
-	return res?.id ?? null;
+	return res ? { id: res.id, created: true } : null;
 }
 
 /**
